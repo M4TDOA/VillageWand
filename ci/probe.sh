@@ -18,3 +18,12 @@ javap -protected -cp /tmp/c.jar "net.minecraft.$c" > "javap_$c.txt" 2>&1; done
 unzip -l /tmp/c.jar | grep -oP 'assets/minecraft/blockstates/\K[a-z0-9_]+(?=\.json)' > blocks_26.4.1.txt
 unzip -p /tmp/c.jar data/minecraft/recipe/oak_chest_boat.json > recipe.txt
 for v in 1.20.1 1.21.1; do U=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r --arg v $v '.versions[]|select(.id==$v).url'); curl -s $(curl -s $U | jq -r .downloads.client.url) -o /tmp/$v.jar; unzip -l /tmp/$v.jar | grep -oP 'assets/minecraft/blockstates/\K[a-z0-9_]+(?=\.json)' > blocks_$v.txt; done
+for c in client.gui.Gui client.renderer.texture.DynamicTexture client.renderer.texture.TextureManager client.renderer.RenderPipelines client.gui.GuiPipelines client.gui.GuiPipeline world.InteractionHand world.phys.BlockHitResult world.level.BlockGetter core.HolderLookup server.MinecraftServer world.item.Items; do javap -protected -cp /tmp/c.jar "net.minecraft.$c" | head -400 > "javap_$c.txt" 2>&1; done
+javap -cp /tmp/c.jar com.mojang.blaze3d.platform.NativeImage > javap_NativeImage.txt
+grep -hE 'blit\(' javap_client.gui.GuiGraphicsExtractor.txt > blit.txt
+unzip -l /tmp/c.jar | grep -oE 'net/minecraft/client/gui/Gui[A-Za-z]*\.class|assets/minecraft/items/(compass|stick|brush).json|assets/minecraft/models/item/(brush|stick).json' > misc.txt
+unzip -p /tmp/c.jar assets/minecraft/items/stick.json assets/minecraft/models/item/stick.json pack.mcmeta version.json >> misc.txt
+A=$(curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -oP '(?<=<version>)[^<]+26.4.1' | tail -1)
+curl -s "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$A/fabric-api-$A.jar" -o /tmp/fa.jar; mkdir -p /tmp/fa; (cd /tmp/fa; unzip -qo ../fa.jar; for j in META-INF/jars/*.jar; do unzip -qo "$j" -d all; done)
+(cd /tmp/fa/all; find . -name '*.class' | grep -E 'creativetab|itemgroup|CommandRegistration|TickEvents|gametest' | sort) > fabric_classes.txt
+for c in net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldBuilder net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext; do javap -cp /tmp/fa/all:/tmp/c.jar $c; done > fabric_api.txt 2>&1
