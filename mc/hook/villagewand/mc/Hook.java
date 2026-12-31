@@ -24,7 +24,15 @@ final class Hook {
     }
     static void client() { if (CLIENT) ClientSide.tick(); }
     private static final class ClientSide {
-        static int c, i = -1;
+        static int c;
+        static Object find(Object o, Class<?> want) throws Exception { for (java.lang.reflect.Method m : o.getClass().getMethods()) if (m.getParameterCount() == 0 && want.isAssignableFrom(m.getReturnType())) return m.invoke(o); return null; }
+        static void shot(net.minecraft.client.Minecraft mc, int k) {
+            try { Class<?> sc = Class.forName("net.minecraft.client.Screenshot"); String all = "";
+                for (java.lang.reflect.Method m : sc.getMethods()) { all += m + "\n"; if (!m.getName().equals("grab")) continue; Object[] a = new Object[m.getParameterCount()]; boolean ok = true;
+                    for (int q = 0; q < a.length; q++) { Class<?> p = m.getParameterTypes()[q]; if (p == java.io.File.class) a[q] = mc.gameDirectory; else if (p == String.class) a[q] = "shot" + k + ".png"; else if (p == int.class) a[q] = 1; else if (p == java.util.function.Consumer.class) a[q] = (java.util.function.Consumer<Object>) z -> {}; else { a[q] = find(mc, p); if (a[q] == null) a[q] = find(mc.gameRenderer, p); if (a[q] == null) ok = false; } }
+                    if (ok) { m.invoke(null, a); if (java.util.Arrays.asList(m.getParameterTypes()).contains(String.class)) return; } }
+                if (k == 0) log("screenshot api " + all);
+            } catch (Throwable t) { log("shot failed " + t + " " + t.getCause()); } }
         static void tick() {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 160) return; int k = (c - 160) / 70, r = (c - 160) % 70;
             if (r == 0) {
@@ -32,9 +40,10 @@ final class Hook {
                 else if (k >= 1 && k <= 8) { Settings s = new Settings(); s.set(K.MODE, k - 1); s.set(K.STYLE, new int[]{7, 5, 0, 6, 5, 0, 0, 7}[k - 1]); s.set(K.T_OP, 5); s.set(K.T_POWER, 7); s.set(K.TREE_COUNT, 6); s.set(K.SEED, 4242 + k); s.set(K.V_RADIUS, 34); Compat.setScreen(new WandScreen(s.toString())); }
                 else if (k == 9) { Compat.setScreen(null); Compat.command("villagewand cfg 1,5"); }
                 else if (k == 10) { mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND); }
-                else if (k == 11) { log("held cfg " + Compat.getCfg(Wand.held(mc.player))); log("CLIENT DONE"); mc.stop(); }
+                else if (k == 11) { net.minecraft.world.phys.BlockHitResult h = Wand.look(mc.player); log("at " + mc.player.position() + " hit " + (h == null ? "none" : h.getBlockPos())); log("held cfg " + Compat.getCfg(Wand.held(mc.player))); log("CLIENT DONE"); mc.stop(); }
             }
-            if (r == 45) log("SHOT " + k);
+            if (k <= 1) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); mc.options.hideGui = false; }
+            if (r == 45) { shot(mc, k); log("SHOT " + k); }
         }
     }
 }

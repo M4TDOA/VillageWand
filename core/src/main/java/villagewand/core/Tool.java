@@ -37,6 +37,7 @@ public final class Tool {
                 for (int i = 0; i < n * 3 && done < n; i++) { double a = r.d(0, Math.PI * 2), q = Math.sqrt(r.d()) * rad; String type = t == 0 ? Trees.forStyle(s.get(K.STYLE), r) : Trees.TYPES[t]; if (Trees.plant(p, x + (int) Math.round(Math.cos(a) * q), z + (int) Math.round(Math.sin(a) * q), y, type, s.get(K.TREE_SIZE), r.next())) done++; }
                 p.message = done == 0 ? "No room for a tree here" : done == 1 ? "Tree planted" : done + " trees planted"; if (s.on(K.REROLL)) s.reroll(); }
         }
+        p.settle();
     }
     private static void next(Settings s) { if (s.on(K.REROLL)) s.reroll(); }
     private static void point(Settings s, int x, int y, int z) { s.set(K.HAS, 1); s.set(K.PX, x); s.set(K.PY, y); s.set(K.PZ, z); }

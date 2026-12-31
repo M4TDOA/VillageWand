@@ -61,6 +61,15 @@ public final class Plan implements WorldView {
         }
     }
 
+    /** Give sand and gravel something to rest on. */
+    public void settle() {
+        for (Map.Entry<Long, String> e : new ArrayList<>(edits.entrySet())) {
+            String id = Blocks.id(e.getValue()); boolean red = id.equals("red_sand"); if (!red && !id.equals("sand") && !id.equals("gravel")) continue;
+            int x = kx(e.getKey()), y = ky(e.getKey()) - 1, z = kz(e.getKey()), k = kind(x, y, z);
+            if (k == Blocks.EMPTY || k == Blocks.FLUID || k == Blocks.PLANT) set(x, y, z, red ? "red_sandstone" : id.equals("sand") ? "sandstone" : "stone");
+        }
+    }
+
     /** Edits ordered so that supports exist before what hangs on them. */
     public List<Map.Entry<Long, String>> ordered() {
         List<Map.Entry<Long, String>> a = new ArrayList<>(edits.size()), b = new ArrayList<>();

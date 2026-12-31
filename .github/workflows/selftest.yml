@@ -14,7 +14,7 @@ jobs:
         with: { distribution: temurin, java-version: "17\n21\n25" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.9.4 }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri libglx-mesa0 libglfw3 mesa-vulkan-drivers > /dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb x11-apps imagemagick libgl1-mesa-dri libglx-mesa0 libglfw3 mesa-vulkan-drivers > /dev/null
       - run: bash ci/selftest.sh ${{ matrix.target }}
       - if: always()
         run: |
