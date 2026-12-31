@@ -18,7 +18,10 @@ public final class Gfx {
     private final GuiGraphics g; Gfx(GuiGraphics g) { this.g = g; }
     void fill(int a, int b, int c, int d, int col) { g.fill(a, b, c, d, col); }
     void text(String s, int x, int y, int col, boolean shadow) { g.drawString(Minecraft.getInstance().font, s, x, y, col, shadow); }
-    void item(String id, int x, int y) { g.renderItem(STACKS.computeIfAbsent(id, k -> { ItemStack s = new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("minecraft", k))); return s.isEmpty() ? new ItemStack(Items.PAPER) : s; }), x, y); }
+    /** false when this Minecraft version does not have the item */
+    static boolean has(String id) { return BuiltInRegistries.ITEM.containsKey(new ResourceLocation("minecraft", id)); }
+    private static String pick(String id) { if (has(id)) return id; String a = villagewand.core.Blocks.alternative(id); return a == null ? id : villagewand.core.Blocks.id(a); }
+    void item(String id, int x, int y) { g.renderItem(STACKS.computeIfAbsent(id, k -> { ItemStack s = new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("minecraft", pick(k)))); return s.isEmpty() ? new ItemStack(Items.PAPER) : s; }), x, y); }
     static boolean hasImage() { return tex != null; }
     static void upload(int[] px, int w, int h) {
         NativeImage n = new NativeImage(w, h, false); for (int i = 0; i < px.length; i++) { int c = px[i]; n.setPixelRGBA(i % w, i / w, c & 0xFF00FF00 | (c & 255) << 16 | c >> 16 & 255); }

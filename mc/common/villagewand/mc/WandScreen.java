@@ -62,7 +62,7 @@ public final class WandScreen extends CompatScreen {
                 pick(m == 1 ? K.HOUSE : m == 2 ? K.SHOP : K.LANDMARK, "Type"); slide(K.SIZE, "Size", v -> Building.SIZES[v], false); slide(K.DETAIL, "Details", v -> Building.DETAILS[v], false); cycle(K.ROOF, "Roof", Building.ROOFS); slide(K.FLOORS, "Floors", v -> v == 0 ? "Auto" : "" + v, false);
                 cycle(K.FACING, "Front", new String[]{"To me", "North", "East", "South", "West"}); toggle(K.INTERIOR, "Furniture"); toggle(K.GARDEN, "Garden"); toggle(K.BLEND, "Fit ground"); full();
                 if (m == 3) toggleWide(K.REROLL, "New look each time");
-                else { toggle(K.REROLL, "Auto new look"); button("Grid: " + (s.on(K.GRID) ? "On" : "Off"), rx(), ry(), 91, 20, () -> { grid = true; changed(true); }).setTooltip(tip("Snap pieces together, join them and stack storeys")); half(); }
+                else { toggle(K.REROLL, "Auto look"); button("Grid: " + (s.on(K.GRID) ? "On" : "Off"), rx(), ry(), 91, 20, () -> { grid = true; changed(true); }).setTooltip(tip("Snap pieces together, join them and stack storeys")); half(); }
                 break;
             case 4: pick(K.P_MAT, "Material"); slide(K.P_WIDTH, "Width", null, true); slide(K.P_CURVE, "Curves", null, true); toggle(K.P_LAMPS, "Lamps"); toggle(K.P_SLABS, "Slabs on hills"); toggle(K.P_CHAIN, "Keep going"); start(); break;
             case 5: slide(K.R_WIDTH, "Width", null, true); slide(K.R_DEPTH, "Depth", null, true); slide(K.R_CURVE, "Curves", null, true); toggle(K.R_PLANTS, "Plants"); toggle(K.P_CHAIN, "Keep going"); start(); break;
@@ -108,7 +108,7 @@ public final class WandScreen extends CompatScreen {
     /** Grid of item buttons, like the creative inventory. */
     private void picker() {
         String[] n = names(picking), ic = iconsOf(picking); final K k = picking;
-        for (int i = 0; i < n.length; i++) { final int v = i; int bx = x + 120 + i % 7 * 26, by = y + 42 + i / 7 * 24; Button b = button("", bx, by, 25, 22, () -> { s.set(k, v); picking = null; changed(true); }); b.setTooltip(tip(n[i])); b.active = s.get(k) != i; icons.add(new Object[]{ic[i], bx + 4, by + 3}); }
+        for (int i = 0; i < n.length; i++) { final int v = i; int bx = x + 120 + i % 7 * 26, by = y + 42 + i / 7 * 24; Button b = button("", bx, by, 25, 22, () -> { s.set(k, v); picking = null; changed(true); }); boolean has = k.part == null || i == 0 || Gfx.has(ic[i]); b.setTooltip(tip(has ? n[i] : n[i] + " is not in this Minecraft version")); b.active = has && s.get(k) != i; icons.add(new Object[]{ic[i], bx + 4, by + 3}); }
         button("Back", x + 120, y + 172, 184, 20, () -> { picking = null; changed(true); });
     }
 
