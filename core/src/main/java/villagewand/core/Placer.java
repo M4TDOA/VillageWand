@@ -10,6 +10,7 @@ import java.util.Set;
 /** Puts a blueprint in the world: orientation, foundations, steps and terrain blending. */
 public final class Placer {
     private Placer() {}
+    private static final Noise WOBBLE = new Noise(77);
     /** local offset from the anchor -> world offset for a front that looks towards f */
     static int rx(int x, int z, Dir f) { switch (f) { case EAST: return -z; case SOUTH: return -x; case WEST: return z; default: return x; } }
     static int rz(int x, int z, Dir f) { switch (f) { case EAST: return x; case SOUTH: return -z; case WEST: return -x; default: return z; } }
@@ -35,7 +36,7 @@ public final class Placer {
         if (blend) { int M = 5; for (int x = minX - M; x <= maxX + M; x++) for (int z = minZ - M; z <= maxZ + M; z++) {
             if (foot.contains(Plan.key(x, 0, z)) || locked != null && locked.contains(Plan.key(x, 0, z))) continue; double d = 99;
             for (int i = -M; i <= M; i++) for (int j = -M; j <= M; j++) if (foot.contains(Plan.key(x + i, 0, z + j))) d = Math.min(d, Math.sqrt(i * i + j * j)); if (d > M + .5) continue;
-            int g = p.ground(x, z, ay), t = (int) Math.floor(d - .5); if (p.water(x, z, g) || !p.natural(x, g, z)) continue; int lo = q - t, hi = q + t; int to = g < lo ? lo : Math.min(g, hi); if (Math.abs(to - g) > 12) continue; Terrain.setHeight(p, x, z, g, to);
+            int g = p.ground(x, z, ay), t = (int) Math.floor(d - .5); if (d >= 2) t = Math.max(1, (int) Math.floor(d - .5 + WOBBLE.fbm(x / 7.0, z / 7.0, 2) * 3)); if (p.water(x, z, g) || !p.natural(x, g, z)) continue; int lo = q - t, hi = q + t; int to = g < lo ? lo : Math.min(g, hi); if (Math.abs(to - g) > 12) continue; Terrain.setHeight(p, x, z, g, to);
         } }
         int[] bb = b.bounds(false);
         // clear the volume
