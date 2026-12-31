@@ -1,0 +1,43 @@
+package villagewand.mc;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+
+/** The few calls that differ between Minecraft versions (26.4.1). */
+public final class Compat {
+    private Compat() {}
+    public static Identifier id(String p) { return Identifier.fromNamespaceAndPath(Wand.ID, p); }
+    public static final ResourceKey<CreativeModeTab> TOOLS = ResourceKey.create(Registries.CREATIVE_MODE_TAB, tab("tools_and_utilities"));
+    private static Identifier tab(String p) { return Identifier.withDefaultNamespace(p); }
+    public static Item newItem() { return Wand.item = new WandItem(new Item.Properties().stacksTo(1).setId(ResourceKey.create(Registries.ITEM, id(Wand.ITEM)))); }
+    public static String blockId(Block b) { Identifier k = BuiltInRegistries.BLOCK.getKey(b); return k.getNamespace().equals("minecraft") ? k.getPath() : k.toString(); }
+    public static int minY(Level l) { return l.getMinY(); }
+    public static boolean client(Level l) { return l.isClientSide(); }
+    private static final String TAG = "VillageWand";
+    public static String getCfg(ItemStack s) { CustomData d = s.get(DataComponents.CUSTOM_DATA); return d == null ? "" : d.copyTag().getStringOr(TAG, ""); }
+    public static void setCfg(ItemStack s, String v) { CustomData.update(DataComponents.CUSTOM_DATA, s, t -> t.putString(TAG, v)); }
+    public static void overlay(Player p, String t) { p.sendOverlayMessage(Component.literal(t)); }
+    public static void summonVillager(ServerLevel l, int x, int y, int z) { MinecraftServer s = l.getServer(); s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withLevel(l).withSuppressedOutput(), "summon minecraft:villager " + x + " " + y + " " + z); }
+    /** Client side helpers, kept apart so a dedicated server never loads them. */
+    public static void setScreen(Object s) { Client.setScreen(s); }
+    public static void command(String c) { Client.command(c); }
+    private static final class Client {
+        static void setScreen(Object s) { Minecraft.getInstance().gui.setScreen((Screen) s); }
+        static void command(String c) { if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.connection.sendCommand(c); }
+    }
+}

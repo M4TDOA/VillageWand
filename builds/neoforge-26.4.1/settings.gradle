@@ -1,0 +1,2 @@
+pluginManagement { repositories { maven { url = 'https://maven.neoforged.net/releases' }; mavenCentral(); gradlePluginPortal() } }
+rootProject.name = 'villagewand-neoforge-26.4.1'

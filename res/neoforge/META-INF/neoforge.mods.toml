@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/M4TDOA/VillageWand/issues"
+
+[[mods]]
+modId = "villagewand"
+version = "${version}"
+displayName = "Village Wand"
+authors = "M4TDOA"
+logoFile = "villagewand_icon.png"
+description = '''Build whole villages in-game: procedural houses, shops, paths, rivers, terrain and trees from one Creative wand.'''
+
+[[dependencies.villagewand]]
+modId = "neoforge"
+type = "required"
+versionRange = "${loader_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.villagewand]]
+modId = "minecraft"
+type = "required"
+versionRange = "${mc_range}"
+ordering = "NONE"
+side = "BOTH"

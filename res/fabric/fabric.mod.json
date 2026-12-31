@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "villagewand",
+  "version": "${version}",
+  "name": "Village Wand",
+  "description": "Build whole villages in-game: procedural houses, shops, paths, rivers, terrain and trees from one Creative wand.",
+  "authors": ["M4TDOA"],
+  "contact": { "sources": "https://github.com/M4TDOA/VillageWand", "issues": "https://github.com/M4TDOA/VillageWand/issues" },
+  "license": "MIT",
+  "icon": "villagewand_icon.png",
+  "environment": "*",
+  "entrypoints": { "main": ["villagewand.fabric.FabricMain"], "client": ["villagewand.fabric.FabricClient"] },
+  "depends": { "fabricloader": ">=${loader_min}", "fabric-api": "*", "minecraft": "${mc_fabric}", "java": ">=${java}" }
+}

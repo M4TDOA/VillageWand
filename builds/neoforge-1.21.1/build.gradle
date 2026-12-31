@@ -1,0 +1,28 @@
+plugins { id 'net.neoforged.moddev' version '2.0.152' }
+
+version = file('../../VERSION').text.trim()
+group = 'villagewand'
+base { archivesName = 'villagewand-neoforge-1.21.1' }
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+def root = file('../..')
+def selfTest = project.hasProperty('selfTest')
+sourceSets.main {
+    java.srcDirs = ["$root/core/src/main/java", "$root/mc/common", "$root/mc/v1_21_1", "$root/loader/neoforge", selfTest ? "$root/mc/hook" : "$root/mc/nohook"]
+    resources.srcDirs = ["$root/res/common", "$root/res/neoforge"]
+}
+processResources {
+    def p = [version: project.version, java: '21', loader_min: '', mc_fabric: '', loader_range: '[21.1,)', mc_range: '[1.21.1]']
+    inputs.properties p
+    filesMatching(['fabric.mod.json', 'META-INF/*.toml']) { expand p }
+}
+jar { from("$root/LICENSE") }
+def stJvm = { side -> ["-Dvillagewand.selftest=" + side, "-Dvillagewand.states=$root/ci/states.txt".toString()] }
+neoForge {
+    version = '21.1.269'
+    runs {
+        client { client(); gameDirectory = file('run'); if (selfTest) { jvmArguments.addAll(stJvm('client')); programArguments.addAll('--quickPlaySingleplayer', 'world') } }
+        server { server(); gameDirectory = file('run'); programArgument '--nogui'; if (selfTest) jvmArguments.addAll(stJvm('server')) }
+    }
+    mods { villagewand { sourceSet sourceSets.main } }
+}

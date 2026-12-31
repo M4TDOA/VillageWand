@@ -1,0 +1,28 @@
+plugins { id 'net.neoforged.moddev.legacyforge' version '2.0.152' }
+
+version = file('../../VERSION').text.trim()
+group = 'villagewand'
+base { archivesName = 'villagewand-forge-1.20.1' }
+java { toolchain.languageVersion = JavaLanguageVersion.of(17) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 17 }
+def root = file('../..')
+def selfTest = project.hasProperty('selfTest')
+sourceSets.main {
+    java.srcDirs = ["$root/core/src/main/java", "$root/mc/common", "$root/mc/v1_20_1", "$root/loader/forge", selfTest ? "$root/mc/hook" : "$root/mc/nohook"]
+    resources.srcDirs = ["$root/res/common", "$root/res/forge"]
+}
+processResources {
+    def p = [version: project.version, java: '17', loader_min: '', mc_fabric: '', loader_range: '[47.2,)', mc_range: '[1.20.1]']
+    inputs.properties p
+    filesMatching(['fabric.mod.json', 'META-INF/*.toml']) { expand p }
+}
+jar { from("$root/LICENSE") }
+def stJvm = { side -> ["-Dvillagewand.selftest=" + side, "-Dvillagewand.states=$root/ci/states.txt".toString()] }
+legacyForge {
+    version = '1.20.1-47.4.32'
+    runs {
+        client { client(); gameDirectory = file('run'); if (selfTest) { jvmArguments.addAll(stJvm('client')); programArguments.addAll('--quickPlaySingleplayer', 'world') } }
+        server { server(); gameDirectory = file('run'); programArgument '--nogui'; if (selfTest) jvmArguments.addAll(stJvm('server')) }
+    }
+    mods { villagewand { sourceSet sourceSets.main } }
+}

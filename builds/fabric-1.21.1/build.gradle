@@ -1,0 +1,27 @@
+plugins { id 'net.fabricmc.fabric-loom-remap' version '1.20.2' }
+
+version = file('../../VERSION').text.trim()
+group = 'villagewand'
+base { archivesName = 'villagewand-fabric-1.21.1' }
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+def root = file('../..')
+def selfTest = project.hasProperty('selfTest')
+sourceSets.main {
+    java.srcDirs = ["$root/core/src/main/java", "$root/mc/common", "$root/mc/v1_21_1", "$root/loader/fabric", selfTest ? "$root/mc/hook" : "$root/mc/nohook"]
+    resources.srcDirs = ["$root/res/common", "$root/res/fabric"]
+}
+processResources {
+    def p = [version: project.version, java: '21', loader_min: '0.16.0', mc_fabric: '>=1.21 <=1.21.1', loader_range: '', mc_range: '']
+    inputs.properties p
+    filesMatching(['fabric.mod.json', 'META-INF/*.toml']) { expand p }
+}
+jar { from("$root/LICENSE") }
+def stJvm = { side -> ["-Dvillagewand.selftest=" + side, "-Dvillagewand.states=$root/ci/states.txt".toString()] }
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.19+1.21.1'
+}
+loom { runs { client { if (selfTest) { vmArgs stJvm('client'); programArgs '--quickPlaySingleplayer', 'world' } }; server { if (selfTest) vmArgs stJvm('server') } } }
