@@ -9,6 +9,8 @@ final class Hook {
     private static int t, step; private static final UUID ME = new UUID(1, 2); private static Map<Long, BlockState> before; private static Plan big; private static int bad;
     static void log(String s) { System.out.println("[SELFTEST] " + s); }
     private static final boolean SERVER = "server".equals(System.getProperty("villagewand.selftest")), CLIENT = "client".equals(System.getProperty("villagewand.selftest"));
+    /** Recording: the animation moves one step for each frame that was filmed. */
+    static volatile boolean filming, next; static boolean hold() { if (!filming) return false; if (next) { next = false; return false; } return true; }
     static void server(MinecraftServer s) {
         if (!SERVER) return; if (++t < 40 || Jobs.pending() > 0) return; ServerLevel l = s.overworld();
         try {
@@ -32,13 +34,13 @@ final class Hook {
         static int c;
         static void op(net.minecraft.client.Minecraft mc, String cmd) { MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), cmd)); }
         // scene: mode, style, size or radius, seed, walls, camera angle in degrees, distance, height
-        static final int[][] SCENES = {{0, 5, 40, 11, 1, 215, 50, 34}, {0, 7, 36, 23, 0, 140, 44, 28}, {0, 0, 38, 7, 0, 40, 46, 26}, {0, 6, 36, 31, 1, 300, 46, 28}, {0, 8, 36, 12, 0, 200, 44, 26}, {0, 13, 34, 5, 0, 120, 40, 24}, {0, 2, 36, 17, 0, 60, 44, 26}, {0, 9, 34, 41, 0, 250, 40, 22}};
+        static final int[][] SCENES = {{0, 5, 40, 11, 1, 215, 56, 38}, {0, 7, 36, 23, 0, 140, 52, 33}, {0, 0, 38, 7, 0, 40, 46, 26}, {0, 6, 36, 31, 1, 300, 46, 28}, {0, 8, 36, 12, 0, 200, 52, 32}, {0, 13, 34, 5, 0, 120, 58, 36}, {0, 2, 36, 17, 0, 60, 44, 26}, {0, 9, 34, 41, 0, 250, 40, 22}};
         static int scene = -1, wait, found; static final java.util.List<int[]> SPOTS = new ArrayList<>(); static volatile boolean ready, busy;
         static void gallery() {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 100) return; MinecraftServer s = mc.getSingleplayerServer(); ServerLevel l = s.overworld();
             if (c == 100) { op(mc, "gamemode creative @a"); op(mc, "op @a"); op(mc, "gamerule doDaylightCycle false"); op(mc, "gamerule doMobSpawning false"); op(mc, "time set 2500"); op(mc, "weather clear"); hide(mc, true);
                 s.execute(() -> { try { WorldAdapter w = new WorldAdapter(l); Plan p = new Plan(w); for (int[] q : new int[][]{{105, -181}, {-210, -363}, {592, -215}, {593, 593}, {-109, 620}, {-959, -427}}) SPOTS.add(new int[]{q[0], p.ground(q[0], q[1], 90), q[1]}); } catch (Throwable t) { t.printStackTrace(); } ready = true; }); return; }
-            if (!ready) return; if (busy || Jobs.pending() > 0) return; if (wait-- > 0) { if (wait == 680 && scene >= 0) aim(mc); if (wait == 1 && scene >= 0) shot(mc, 100 + scene); if (wait > 0) return; }
+            mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); if (!ready) return; if (c % 40 == 0) calm(mc); if (busy || Jobs.pending() > 0) return; if (wait-- > 0) { if (wait == 680 && scene >= 0) aim(mc); if (wait == 1 && scene >= 0) shot(mc, 100 + scene); if (wait > 0) return; }
             scene++; if (scene >= Math.min(SCENES.length, SPOTS.size())) { log("CLIENT DONE"); mc.stop(); return; } int[] v = SCENES[scene], at = SPOTS.get(scene); wait = 700; busy = true;
             aim(mc);
             s.execute(() -> { Settings q = new Settings(); q.set(K.MODE, v[0]); q.set(K.STYLE, v[1]); q.set(K.V_RADIUS, v[2]); q.set(K.SEED, v[3]); q.set(K.V_WALLS, v[4]); q.set(K.V_DENSITY, 4); q.set(K.DETAIL, 3); Plan p = new Plan(new WorldAdapter(l)); Tool.use(p, q, at[0], at[1], at[2], Dir.SOUTH); Jobs.submit(ME, l, p); log(p.message + " at " + at[1]); busy = false; });
@@ -64,7 +66,7 @@ final class Hook {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 100) return; MinecraftServer s = mc.getSingleplayerServer(); net.minecraft.core.Direction UP = net.minecraft.core.Direction.UP;
             if (c == 100) { op(mc, "gamemode creative @a"); op(mc, "op @a"); op(mc, "gamerule doDaylightCycle false"); op(mc, "gamerule doMobSpawning false"); op(mc, "kill @e[type=!player]"); op(mc, "time set 2500"); op(mc, "weather clear"); op(mc, "tp @a " + X + " 130 " + Z); Compat.command("villagewand give"); }
             if (c < 100 + 900) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); if (c == 400) s.execute(() -> { GY = new Plan(new WorldAdapter(s.overworld())).ground(X, Z, 100); go = true; }); if (c == 480) cam(mc, X + 45, GY + 4, Z + 6, 34, 18, 250); if (c == 700) cam(mc, X + 45, GY + 4, Z + 6, 34, 18, 340); if (c == 850) cam(mc, X, GY + 3, Z + 6, 26, 12, 235); return; }
-            if (!go) return; if (c == 1000) { op(mc, "tick rate 3"); return; } if (c < 1020) return; f++;
+            if (!go) return; if (c == 1000) { op(mc, "tick rate 6"); return; } if (c < 1020) return; if (++still < 3 || still < 24 && !drawn(mc)) return; still = 0; f++; filming = true; next = true;
             mc.player.getAbilities().flying = true; int M = k(K.MODE), S = k(K.STYLE), SD = k(K.SEED), G = k(K.GRID), GS = k(K.G_SIZE), FL = k(K.FLOORS), GW = k(K.G_WIDTH), GD = k(K.G_DEPTH), AN = k(K.ANIM), GA = k(K.G_ACTION);
             // 1. menu
             if (f == 0) menu(1, 5, 41, 0); if (f == 22) menu(1, 5, 57, 0); if (f == 40) menu(1, 7, 57, 0); if (f == 58) menu(1, 8, 12, 0); if (f == 76) menu(1, 5, 57, 3); if (f == 104) menu(1, 5, 57, 0); if (f == 118) Compat.setScreen(null);
@@ -77,12 +79,14 @@ final class Hook {
             if (f == 280) act(mc, gx, gz, 0, UP, b); if (f == 316) act(mc, gx + 7, gz, 0, UP, b); if (f == 352) act(mc, gx, gz + 7, 0, UP, b); if (f == 388) act(mc, gx, gz, 1, UP, b); if (f == 424) act(mc, gx + 14, gz, 0, UP, b); if (f == 460) act(mc, gx + 7, gz + 7, 0, UP, b); if (f == 496) act(mc, gx + 14, gz, 1, UP, b); if (f == 532) act(mc, gx + 14, gz, 1, UP, b);
             if (f == 315 || f == 531 || f == 579) check(mc);
             // 4. a whole village, somewhere else: wait for the land to load before filming goes on
-            int vx = 593, vz = 593;
-            if (f == 581 && hold < 700) { f--; if (hold++ == 0) { op(mc, "tick rate 20"); op(mc, "tp @a " + vx + " 140 " + vz); go2 = false; } if (hold == 300) s.execute(() -> { GY = new Plan(new WorldAdapter(s.overworld())).ground(vx, vz, 100); go2 = true; }); if (hold > 300 && hold % 20 == 0 && go2) { cam(mc, vx, GY + 4, vz, 58, 40, 205); calm(mc); } if (hold == 690) op(mc, "tick rate 3"); return; }
-            if (f > 580) cam(mc, vx, GY + 4, vz, mix(58, 47, (f - 581) / 300.0), mix(40, 25, (f - 581) / 300.0), 205 + (f - 581) * .34);
-            if (f == 596) act(mc, vx, vz, 0, UP, M, 0, S, 5, SD, 11, k(K.V_RADIUS), 36, k(K.V_DENSITY), 4, AN, 2, k(K.V_WALLS), 1); if (f == 899) check(mc);
+            int vx = -109, vz = 620;
+            if (f == 581 && hold < 700) { f--; if (hold++ == 0) { op(mc, "tick rate 20"); op(mc, "tp @a " + vx + " 140 " + vz); go2 = false; } if (hold == 300) s.execute(() -> { GY = new Plan(new WorldAdapter(s.overworld())).ground(vx, vz, 100); go2 = true; }); if (hold > 300 && hold % 20 == 0 && go2) { cam(mc, vx, GY + 4, vz, 62, 44, 190); calm(mc); } if (hold == 690) op(mc, "tick rate 6"); return; }
+            if (f > 580) cam(mc, vx, GY + 4, vz, mix(62, 50, (f - 581) / 300.0), mix(44, 29, (f - 581) / 300.0), 190 + (f - 581) * .3);
+            if (f == 596) act(mc, vx, vz, 0, UP, M, 0, S, 5, SD, 11, k(K.V_RADIUS), 40, k(K.V_DENSITY), 5, AN, 2); if (f == 899) check(mc);
             if (f > 1 && f <= 940) shot(mc, 10000 + f); if (f == 942) { log("CLIENT DONE"); op(mc, "tick rate 20"); } if (f == 950) mc.stop();
         }
+        static int still;
+        static boolean drawn(net.minecraft.client.Minecraft mc) { for (String n : new String[]{"hasRenderedAllSections", "hasRenderedAllChunks"}) try { return (Boolean) mc.levelRenderer.getClass().getMethod(n).invoke(mc.levelRenderer); } catch (Throwable t) { /* other version */ } return true; }
         static int hold; static volatile boolean go2;
         static void calm(net.minecraft.client.Minecraft mc) { for (String t : "cow sheep pig chicken horse donkey rabbit wolf fox item".split(" ")) op(mc, "kill @e[type=" + t + "]"); }
         /** Compares the blocks in the world with what the last click planned. */

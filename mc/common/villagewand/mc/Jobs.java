@@ -75,7 +75,7 @@ public final class Jobs {
     /** Called at the end of every server tick. */
     public static void tick(MinecraftServer server) {
         if (server != last) { clear(); Grids.clear(); last = server; }
-        work(); Hook.server(server);
+        if (!Hook.hold()) work(); Hook.server(server);
     }
     private static void work() {
         int budget = PER_TICK; while (budget > 0 && !QUEUE.isEmpty()) { Job j = QUEUE.peek(); int n = Math.min(budget, j.perTick * QUEUE.size()); step(j, n, j.perTick < PER_TICK); if (j.perTick < PER_TICK) return; budget -= n; }

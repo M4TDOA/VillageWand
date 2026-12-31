@@ -18,7 +18,9 @@ public final class Grid {
     /** One merged building. Never changed after it is made, so undo can keep old copies. */
     static final class Site {
         int size, baseY, ox, oz, raise; Dir front; String cfg; Map<Long, Integer> cells = new LinkedHashMap<>(); Set<Long> placed = new HashSet<>();
-        Site copy() { Site s = new Site(); s.size = size; s.baseY = baseY; s.ox = ox; s.oz = oz; s.raise = raise; s.front = front; s.cfg = cfg; s.cells = new LinkedHashMap<>(cells); s.placed = placed; return s; }
+        /** the land as it was: position to {block before, block after} */
+        Map<Long, String[]> land = new LinkedHashMap<>();
+        Site copy() { Site s = new Site(); s.size = size; s.baseY = baseY; s.ox = ox; s.oz = oz; s.raise = raise; s.front = front; s.cfg = cfg; s.cells = new LinkedHashMap<>(cells); s.placed = placed; s.land = land; return s; }
         boolean has(int cx, int cz) { return cells.containsKey(key(cx, cz)); }
         int top(int cx, int cz) { return baseY + cells.get(key(cx, cz)) * Building.H; }
     }
@@ -36,6 +38,10 @@ public final class Grid {
     private Site at(int cx, int cz, int size, int y) { for (Site t : sites) if (t.size == size && t.has(cx, cz) && y > t.baseY - 12 && y < t.top(cx, cz) + 40) return t; return null; }
     /** The piece under a block, also for eaves and trim that stick out a little. */
     private Object[] find(int x, int y, int z, int reach) {
+        for (Site t : sites) if (t.placed.contains(Plan.key(x, y, z))) { // porches, awnings and steps belong to the closest piece
+            long best = 0; double d = 1e9; for (Long k : t.cells.keySet()) { double c = Math.hypot(Plan.kx(k) * t.size + (t.size - 1) / 2.0 - x, Plan.kz(k) * t.size + (t.size - 1) / 2.0 - z); if (c < d) { d = c; best = k; } }
+            return new Object[]{t, Plan.kx(best), Plan.kz(best)};
+        }
         for (int r = 0; r <= reach; r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (Math.max(Math.abs(i), Math.abs(j)) == r) for (Site t : sites) { int cx = Math.floorDiv(x + i, t.size), cz = Math.floorDiv(z + j, t.size); if (t.has(cx, cz) && y > t.baseY - 4 && y < t.top(cx, cz) + 40 && (r == 0 || y >= t.baseY + 3)) return new Object[]{t, cx, cz}; }
         return null;
     }
@@ -73,14 +79,20 @@ public final class Grid {
     /** Replace the old buildings with the new one. */
     private void build(Plan p, List<Site> old, Site n) {
         Set<Long> before = new HashSet<>(); for (Site o : old) before.addAll(o.placed); p.owned = before;
-        String ground = Style.ALL[Settings.parse(n.cfg).get(K.STYLE)].ground;
-        for (Site o : old) { int level = o.baseY - o.raise; for (Long k : o.placed) { int y = Plan.ky(k); p.set(Plan.kx(k), y, Plan.kz(k), y > level ? Blocks.AIR : y == level ? ground : Terrain.under(ground)); } }
-        List<Site> l = new ArrayList<>(sites); l.removeAll(old); n.placed = new HashSet<>();
+        // give the land back, the building made last first
+        List<Site> order = new ArrayList<>(old); order.sort((a, b) -> sites.indexOf(b) - sites.indexOf(a));
+        for (Site o : order) {
+            for (Long k : o.placed) p.set(Plan.kx(k), Plan.ky(k), Plan.kz(k), before(o.land.get(k)));
+            for (Map.Entry<Long, String[]> e : o.land.entrySet()) { long k = e.getKey(); if (o.placed.contains(k)) continue; int x = Plan.kx(k), y = Plan.ky(k), z = Plan.kz(k); String now = p.id(x, y, z), put = e.getValue()[1]; if (now.equals(put) || Blocks.kind(now) == Blocks.NATURAL && Blocks.kind(put) == Blocks.NATURAL) p.set(x, y, z, before(e.getValue())); }
+        }
+        List<Site> l = new ArrayList<>(sites); l.removeAll(old); n.placed = new HashSet<>(); n.land = new LinkedHashMap<>();
         if (!n.cells.isEmpty()) {
-            Settings s = Settings.parse(n.cfg); Blueprint b = blueprint(n); int[] a = origin(n); Placer.place(p, b, a[0], n.baseY, a[1], n.front, s.on(K.BLEND), null, n.baseY); n.placed = p.record; p.record = null; p.villagers.clear(); l.add(n);
+            Settings s = Settings.parse(n.cfg); Blueprint b = blueprint(n); int[] a = origin(n); p.trace = new LinkedHashMap<>(); Placer.place(p, b, a[0], n.baseY, a[1], n.front, s.on(K.BLEND), null, n.baseY); n.placed = p.record; p.record = null; p.settle(); for (Map.Entry<Long, String> e : p.trace.entrySet()) { String put = Blocks.id(p.edits.get(e.getKey())); if (!put.equals(e.getValue())) n.land.put(e.getKey(), new String[]{e.getValue(), put}); } p.trace = null; p.villagers.clear(); l.add(n);
         }
         sites = l;
     }
+
+    private static String before(String[] c) { int k = c == null ? Blocks.EMPTY : Blocks.kind(c[0]); return k == Blocks.NATURAL || k == Blocks.FLUID ? c[0] : Blocks.AIR; }
 
     /** World position of the building's local origin: the first cell's front corner. */
     private static int[] origin(Site n) { int[] r = local(n, n.ox, n.oz, 0, 0); return new int[]{Placer.rx(r[0], r[1], n.front), Placer.rz(r[0], r[1], n.front)}; }
@@ -104,14 +116,14 @@ public final class Grid {
 
     // ---------------------------------------------------------------- saving
     public String save() {
-        StringBuilder b = new StringBuilder("villagewand-grid 1\n");
-        for (Site t : sites) { b.append(t.size).append(' ').append(t.baseY).append(' ').append(t.ox).append(' ').append(t.oz).append(' ').append(t.front.ordinal()).append(' ').append(t.cfg).append(' ').append(t.raise).append('|'); for (Map.Entry<Long, Integer> e : t.cells.entrySet()) b.append(Long.toString(e.getKey(), 36)).append(':').append(e.getValue()).append(' '); b.append('|'); for (Long k : t.placed) b.append(Long.toString(k, 36)).append(' '); b.append('\n'); }
+        StringBuilder b = new StringBuilder("villagewand-grid 2\n");
+        for (Site t : sites) { b.append(t.size).append(' ').append(t.baseY).append(' ').append(t.ox).append(' ').append(t.oz).append(' ').append(t.front.ordinal()).append(' ').append(t.cfg).append(' ').append(t.raise).append('|'); for (Map.Entry<Long, Integer> e : t.cells.entrySet()) b.append(Long.toString(e.getKey(), 36)).append(':').append(e.getValue()).append(' '); b.append('|'); for (Long k : t.placed) b.append(Long.toString(k, 36)).append(' '); b.append('|'); List<String> names = new ArrayList<>(); StringBuilder m = new StringBuilder(); for (Map.Entry<Long, String[]> e : t.land.entrySet()) { m.append(Long.toString(e.getKey(), 36)); for (String q : e.getValue()) { int i = names.indexOf(q); if (i < 0) { i = names.size(); names.add(q); } m.append(':').append(i); } m.append(' '); } b.append(String.join(" ", names)).append('|').append(m).append('\n'); }
         return b.toString();
     }
     public static Grid load(String text) {
-        Grid g = new Grid(); String[] ls = text.split("\n"); if (ls.length == 0 || !ls[0].startsWith("villagewand-grid 1")) return g;
+        Grid g = new Grid(); String[] ls = text.split("\n"); if (ls.length == 0 || !ls[0].startsWith("villagewand-grid 2")) return g;
         for (int i = 1; i < ls.length; i++) try { String[] p = ls[i].split("\\|", -1), h = p[0].split(" "); Site t = new Site(); t.size = Math.max(5, Math.min(9, Integer.parseInt(h[0]))); t.baseY = Integer.parseInt(h[1]); t.ox = Integer.parseInt(h[2]); t.oz = Integer.parseInt(h[3]); t.front = Dir.ALL[Integer.parseInt(h[4]) & 3]; t.cfg = Settings.parse(h[5]).toString(); t.raise = h.length > 6 ? Integer.parseInt(h[6]) : 0;
-            for (String c : p[1].trim().split(" ")) { String[] kv = c.split(":"); t.cells.put(Long.parseLong(kv[0], 36), Math.max(1, Math.min(MAX_FLOORS, Integer.parseInt(kv[1])))); } for (String c : p[2].trim().split(" ")) if (!c.isEmpty()) t.placed.add(Long.parseLong(c, 36)); g.sites.add(t); } catch (RuntimeException e) { /* skip a damaged line */ }
+            for (String c : p[1].trim().split(" ")) { String[] kv = c.split(":"); t.cells.put(Long.parseLong(kv[0], 36), Math.max(1, Math.min(MAX_FLOORS, Integer.parseInt(kv[1])))); } for (String c : p[2].trim().split(" ")) if (!c.isEmpty()) t.placed.add(Long.parseLong(c, 36)); String[] names = p[3].split(" "); for (String c : p[4].trim().split(" ")) if (!c.isEmpty()) { String[] q = c.split(":"); t.land.put(Long.parseLong(q[0], 36), new String[]{names[Integer.parseInt(q[1])], names[Integer.parseInt(q[2])]}); } g.sites.add(t); } catch (RuntimeException e) { /* skip a damaged line */ }
         return g;
     }
 }

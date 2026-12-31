@@ -13,6 +13,8 @@ public final class Plan implements WorldView {
     public String message = "";
     /** when set, every edit is also recorded here */
     public java.util.Set<Long> record;
+    /** when set, remembers what was at each changed position before */
+    public Map<Long, String> trace;
     /** positions this tool built earlier, which it may replace even if they hold a container */
     public java.util.Set<Long> owned = java.util.Collections.emptySet();
     /** how the edits appear: layer by layer, or spreading from a point */
@@ -37,7 +39,7 @@ public final class Plan implements WorldView {
         if (y <= world.minY() || y >= world.maxY()) return;
         long k = key(x, y, z);
         if (!edits.containsKey(k) && Blocks.kind(world.id(x, y, z)) == Blocks.PROTECTED && !(owned.contains(k) && !world.id(x, y, z).equals("bedrock"))) return;
-        edits.put(k, s); if (record != null && !s.equals(Blocks.AIR)) record.add(k);
+        if (trace != null) trace.putIfAbsent(k, id(x, y, z)); edits.put(k, s); if (record != null && !s.equals(Blocks.AIR)) record.add(k);
     }
     public void setIfFree(int x, int y, int z, String s) {
         int k = kind(x, y, z);
