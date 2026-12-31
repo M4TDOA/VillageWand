@@ -54,7 +54,7 @@ final class Hook {
             op(mc, String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.2f %.2f", px, y + h, pz, yaw, pitch));
         }
         static void act(net.minecraft.client.Minecraft mc, int x, int z, int up, net.minecraft.core.Direction side, int... kv) {
-            Wand.quiet = 400; MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> { try { net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0); ServerLevel l = s.overworld(); Jobs.flush(); Settings q = new Settings(); q.set(K.REROLL, 0); q.set(K.DETAIL, 3); for (int i = 0; i < kv.length; i += 2) q.set(K.values()[kv[i]], kv[i + 1]);
+            Wand.quiet = 4000; MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> { try { net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0); ServerLevel l = s.overworld(); Jobs.flush(); Settings q = new Settings(); q.set(K.REROLL, 0); q.set(K.DETAIL, 3); for (int i = 0; i < kv.length; i += 2) q.set(K.values()[kv[i]], kv[i + 1]);
                 Compat.setCfg(Wand.held(p), q.toString()); WorldAdapter w = new WorldAdapter(l); int y = GY + 45; while (y > GY - 20 && w.id(x, y, z).equals("air")) y--; if (up == 0) y = new Plan(w).ground(x, z, GY); Wand.run(p, l, Wand.held(p), new BlockPos(x, y, z), side); } catch (Throwable t) { t.printStackTrace(); } });
         }
         static int k(K v) { return v.ordinal(); }
@@ -63,21 +63,33 @@ final class Hook {
         static void video() {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 100) return; MinecraftServer s = mc.getSingleplayerServer(); net.minecraft.core.Direction UP = net.minecraft.core.Direction.UP;
             if (c == 100) { op(mc, "gamemode creative @a"); op(mc, "op @a"); op(mc, "gamerule doDaylightCycle false"); op(mc, "gamerule doMobSpawning false"); op(mc, "kill @e[type=!player]"); op(mc, "time set 2500"); op(mc, "weather clear"); op(mc, "tp @a " + X + " 130 " + Z); Compat.command("villagewand give"); }
-            if (c < 100 + 900) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); if (c == 400) s.execute(() -> { GY = new Plan(new WorldAdapter(s.overworld())).ground(X, Z, 100); go = true; }); if (c == 480) cam(mc, X - 75, GY + 4, Z, 46, 27, 250); if (c == 700) cam(mc, X + 45, GY + 4, Z + 6, 34, 18, 340); if (c == 850) cam(mc, X, GY + 3, Z + 6, 26, 12, 235); return; }
+            if (c < 100 + 900) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); if (c == 400) s.execute(() -> { GY = new Plan(new WorldAdapter(s.overworld())).ground(X, Z, 100); go = true; }); if (c == 480) cam(mc, X + 45, GY + 4, Z + 6, 34, 18, 250); if (c == 700) cam(mc, X + 45, GY + 4, Z + 6, 34, 18, 340); if (c == 850) cam(mc, X, GY + 3, Z + 6, 26, 12, 235); return; }
             if (!go) return; if (c == 1000) { op(mc, "tick rate 3"); return; } if (c < 1020) return; f++;
             mc.player.getAbilities().flying = true; int M = k(K.MODE), S = k(K.STYLE), SD = k(K.SEED), G = k(K.GRID), GS = k(K.G_SIZE), FL = k(K.FLOORS), GW = k(K.G_WIDTH), GD = k(K.G_DEPTH), AN = k(K.ANIM), GA = k(K.G_ACTION);
             // 1. menu
             if (f == 0) menu(1, 5, 41, 0); if (f == 22) menu(1, 5, 57, 0); if (f == 40) menu(1, 7, 57, 0); if (f == 58) menu(1, 8, 12, 0); if (f == 76) menu(1, 5, 57, 3); if (f == 104) menu(1, 5, 57, 0); if (f == 118) Compat.setScreen(null);
             // 2. one house
-            if (f <= 250) cam(mc, X, GY + 4, Z + 7, 24, mix(10, 13, f / 250.0), mix(235, 300, (f - 118) / 130.0)); if (f == 126) act(mc, X, Z, 0, UP, M, 1, S, 5, SD, 57, AN, 2, k(K.FACING), 1);
+            if (f % 12 == 0) calm(mc); if (f == 128) hide(mc, true);
+            if (f <= 250) cam(mc, X, GY + 5, Z + 5, 20, mix(6, 11, f / 250.0), mix(236, 304, (f - 118) / 130.0)); if (f == 126) act(mc, X, Z, 0, UP, M, 1, S, 5, SD, 57, AN, 2, k(K.FACING), 1);
             // 3. grid pieces next to it
             int gx = Math.floorDiv(X + 40, 7) * 7 + 3, gz = Math.floorDiv(Z, 7) * 7 + 3; int[] b = {M, 1, S, 5, SD, 91, G, 1, GS, 7, AN, 1, k(K.FACING), 1};
-            if (f > 250 && f <= 560) cam(mc, mix(X, gx + 5, (f - 250) / 25.0), GY + mix(4, 7, (f - 250) / 200.0), mix(Z + 7, gz + 6, (f - 250) / 25.0), mix(24, 34, (f - 260) / 160.0), mix(13, 18, (f - 260) / 160.0), mix(300, 400, (f - 270) / 290.0));
-            if (f == 280) act(mc, gx, gz, 0, UP, b); if (f == 316) act(mc, gx + 7, gz, 0, UP, b); if (f == 352) act(mc, gx, gz + 7, 0, UP, b); if (f == 388) act(mc, gx, gz, 1, UP, b); if (f == 424) act(mc, gx + 14, gz, 0, UP, b); if (f == 460) act(mc, gx + 7, gz + 7, 0, UP, b); if (f == 496) act(mc, gx + 14, gz, 1, UP, b); if (f == 526) act(mc, gx + 14, gz, 1, UP, b);
-            // 4. a whole village
-            int vx = X - 75, vz = Z; if (f > 560) cam(mc, vx, GY + 4, vz, mix(52, 46, (f - 560) / 300.0), mix(40, 27, (f - 560) / 300.0), 200 + (f - 560) * .32);
-            if (f == 575) act(mc, vx, vz, 0, UP, M, 0, S, 5, SD, 11, k(K.V_RADIUS), 36, k(K.V_DENSITY), 4, AN, 2, k(K.V_WALLS), 1);
-            if (f > 1 && f <= 900) shot(mc, 10000 + f); if (f == 902) { log("CLIENT DONE"); op(mc, "tick rate 20"); } if (f == 910) mc.stop();
+            if (f > 250 && f <= 580) cam(mc, gx + 6, GY + mix(5, 7, (f - 250) / 200.0), gz + 4, mix(22, 28, (f - 260) / 160.0), mix(9, 14, (f - 260) / 160.0), 232 + (f - 250) * .24);
+            if (f == 280) act(mc, gx, gz, 0, UP, b); if (f == 316) act(mc, gx + 7, gz, 0, UP, b); if (f == 352) act(mc, gx, gz + 7, 0, UP, b); if (f == 388) act(mc, gx, gz, 1, UP, b); if (f == 424) act(mc, gx + 14, gz, 0, UP, b); if (f == 460) act(mc, gx + 7, gz + 7, 0, UP, b); if (f == 496) act(mc, gx + 14, gz, 1, UP, b); if (f == 532) act(mc, gx + 14, gz, 1, UP, b);
+            if (f == 315 || f == 531 || f == 579) check(mc);
+            // 4. a whole village, somewhere else: wait for the land to load before filming goes on
+            int vx = 593, vz = 593;
+            if (f == 581 && hold < 700) { f--; if (hold++ == 0) { op(mc, "tick rate 20"); op(mc, "tp @a " + vx + " 140 " + vz); go2 = false; } if (hold == 300) s.execute(() -> { GY = new Plan(new WorldAdapter(s.overworld())).ground(vx, vz, 100); go2 = true; }); if (hold > 300 && hold % 20 == 0 && go2) { cam(mc, vx, GY + 4, vz, 58, 40, 205); calm(mc); } if (hold == 690) op(mc, "tick rate 3"); return; }
+            if (f > 580) cam(mc, vx, GY + 4, vz, mix(58, 47, (f - 581) / 300.0), mix(40, 25, (f - 581) / 300.0), 205 + (f - 581) * .34);
+            if (f == 596) act(mc, vx, vz, 0, UP, M, 0, S, 5, SD, 11, k(K.V_RADIUS), 36, k(K.V_DENSITY), 4, AN, 2, k(K.V_WALLS), 1); if (f == 899) check(mc);
+            if (f > 1 && f <= 940) shot(mc, 10000 + f); if (f == 942) { log("CLIENT DONE"); op(mc, "tick rate 20"); } if (f == 950) mc.stop();
+        }
+        static int hold; static volatile boolean go2;
+        static void calm(net.minecraft.client.Minecraft mc) { for (String t : "cow sheep pig chicken horse donkey rabbit wolf fox item".split(" ")) op(mc, "kill @e[type=" + t + "]"); }
+        /** Compares the blocks in the world with what the last click planned. */
+        static void check(net.minecraft.client.Minecraft mc) {
+            MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> { try { java.lang.reflect.Field pf = Jobs.class.getDeclaredField("PLAYERS"); pf.setAccessible(true); Object pl = ((Map<?, ?>) pf.get(null)).get(s.getPlayerList().getPlayers().get(0).getUUID()); java.lang.reflect.Field uf = pl.getClass().getDeclaredField("undo"); uf.setAccessible(true); Object e = ((java.util.Deque<?>) uf.get(pl)).peek();
+                java.lang.reflect.Field a = e.getClass().getDeclaredField("pos"), b = e.getClass().getDeclaredField("after"), n = e.getClass().getDeclaredField("n"); a.setAccessible(true); b.setAccessible(true); n.setAccessible(true); long[] pos = (long[]) a.get(e); Object[] want = (Object[]) b.get(e); int wrong = 0; for (int i = 0; i < n.getInt(e); i++) if (s.overworld().getBlockState(BlockPos.of(pos[i])).getBlock() != ((net.minecraft.world.level.block.state.BlockState) want[i]).getBlock()) wrong++;
+                log("CHECK frame " + f + " planned " + n.getInt(e) + " wrong " + wrong + " still queued " + Jobs.pending()); } catch (Throwable t) { log("check failed " + t); } });
         }
         static void hide(net.minecraft.client.Minecraft mc, boolean v) { try { mc.options.getClass().getField("hideGui").setBoolean(mc.options, v); } catch (Throwable t) { log("no hideGui"); } }
         static Object find(Object o, Class<?> want) throws Exception { for (java.lang.reflect.Method m : o.getClass().getMethods()) if (m.getParameterCount() == 0 && want.isAssignableFrom(m.getReturnType())) return m.invoke(o); return null; }
