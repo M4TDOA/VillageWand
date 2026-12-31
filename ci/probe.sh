@@ -27,3 +27,9 @@ A=$(curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-
 curl -s "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$A/fabric-api-$A.jar" -o /tmp/fa.jar; mkdir -p /tmp/fa; (cd /tmp/fa; unzip -qo ../fa.jar; for j in META-INF/jars/*.jar; do unzip -qo "$j" -d all; done)
 (cd /tmp/fa/all; find . -name '*.class' | grep -E 'creativetab|itemgroup|CommandRegistration|TickEvents|gametest' | sort) > fabric_classes.txt
 for c in net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldBuilder net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext; do javap -cp /tmp/fa/all:/tmp/c.jar $c; done > fabric_api.txt 2>&1
+unzip -l /tmp/c.jar | grep -oE 'net/minecraft/client/renderer/texture/[A-Za-z$]*\.class' | sort > tex.txt
+P=net.minecraft.client.renderer.texture
+for c in $(sed 's/\.class//; s#/#.#g' tex.txt | grep -E 'Provider|Handle|Dynamic|TextureManager|Native|Simple|Skin'); do javap -protected -cp /tmp/c.jar "$c"; done > texjavap.txt 2>&1
+grep -rl registerProvider <(true) ; mkdir -p /tmp/cx; (cd /tmp/cx && unzip -qo ../c.jar 'net/minecraft/client/*'); grep -rl registerProvider /tmp/cx | head -20 > users.txt
+for f in $(head -4 users.txt); do echo "#### $f"; javap -p -c "$f" | grep -B14 'registerProvider' | head -60; done > users_code.txt
+B=https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-client-gametest-api-v1; V=$(grep -A4 -h 'fabric-client-gametest-api-v1' <(curl -s "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$A/fabric-api-$A.pom") | grep -oP '(?<=<version>)[^<]+' | head -1); echo "gt $V" > gt.txt; curl -s $B/maven-metadata.xml | tail -12 >> gt.txt
