@@ -87,7 +87,7 @@ public final class Grid {
         }
         List<Site> l = new ArrayList<>(sites); l.removeAll(old); n.placed = new HashSet<>(); n.land = new LinkedHashMap<>();
         if (!n.cells.isEmpty()) {
-            Settings s = Settings.parse(n.cfg); Blueprint b = blueprint(n); int[] a = origin(n); p.trace = new LinkedHashMap<>(); Placer.place(p, b, a[0], n.baseY, a[1], n.front, s.on(K.BLEND), null, n.baseY); n.placed = p.record; p.record = null; p.settle(); for (Map.Entry<Long, String> e : p.trace.entrySet()) { String put = Blocks.id(p.edits.get(e.getKey())); if (!put.equals(e.getValue())) n.land.put(e.getKey(), new String[]{e.getValue(), put}); } p.trace = null; p.villagers.clear(); l.add(n);
+            Settings s = Settings.parse(n.cfg); Blueprint b = blueprint(n); int[] a = origin(n); p.trace = new LinkedHashMap<>(); Placer.place(p, b, a[0], n.baseY, a[1], n.front, s.on(K.BLEND), null, n.baseY); n.placed = p.record; p.record = null; p.settle(); for (Map.Entry<Long, String> e : p.trace.entrySet()) { String put = Blocks.id(p.edits.get(e.getKey())); if (!put.equals(e.getValue()) || n.placed.contains(e.getKey())) n.land.put(e.getKey(), new String[]{e.getValue(), put}); } p.trace = null; p.villagers.clear(); l.add(n);
         }
         sites = l;
     }
