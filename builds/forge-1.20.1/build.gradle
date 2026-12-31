@@ -12,7 +12,7 @@ sourceSets.main {
     resources.srcDirs = ["$root/res/common", "$root/res/forge"]
 }
 processResources {
-    def p = [version: project.version, java: '17', loader_min: '', mc_fabric: '', loader_range: '[47.2,)', mc_range: '[1.20.1]']
+    def p = [logo_key: 'logoFile', version: project.version, java: '17', loader_min: '', mc_fabric: '', loader_range: '[47.2,)', mc_range: '[1.20.1]']
     inputs.properties p
     filesMatching(['fabric.mod.json', 'META-INF/*.toml']) { expand p }
 }

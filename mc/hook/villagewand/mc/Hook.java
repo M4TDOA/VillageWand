@@ -28,16 +28,19 @@ final class Hook {
         static void op(net.minecraft.client.Minecraft mc, String cmd) { MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), cmd)); }
         // scene: mode, style, size or radius, seed, walls, camera angle in degrees, distance, height
         static final int[][] SCENES = {{0, 5, 40, 11, 1, 215, 50, 34}, {0, 7, 36, 23, 0, 140, 44, 28}, {0, 0, 38, 7, 0, 40, 46, 26}, {0, 6, 36, 31, 1, 300, 46, 28}, {0, 8, 36, 12, 0, 200, 44, 26}, {0, 13, 34, 5, 0, 120, 40, 24}, {0, 2, 36, 17, 0, 60, 44, 26}, {0, 9, 34, 41, 0, 250, 40, 22}};
-        static int scene = -1, wait, found; static final java.util.List<int[]> SPOTS = new ArrayList<>(); static volatile boolean ready;
+        static int scene = -1, wait, found; static final java.util.List<int[]> SPOTS = new ArrayList<>(); static volatile boolean ready, busy;
         static void gallery() {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 100) return; MinecraftServer s = mc.getSingleplayerServer(); ServerLevel l = s.overworld();
             if (c == 100) { op(mc, "gamemode creative @a"); op(mc, "op @a"); op(mc, "gamerule doDaylightCycle false"); op(mc, "gamerule doMobSpawning false"); op(mc, "time set 2500"); op(mc, "weather clear"); hide(mc, true);
                 s.execute(() -> { try { WorldAdapter w = new WorldAdapter(l); Plan p = new Plan(w); for (int[] q : new int[][]{{105, -181}, {-210, -363}, {592, -215}, {593, 593}, {-109, 620}, {-959, -427}}) SPOTS.add(new int[]{q[0], p.ground(q[0], q[1], 90), q[1]}); } catch (Throwable t) { t.printStackTrace(); } ready = true; }); return; }
-            if (!ready) return; if (wait-- > 0) { if (wait == 1 && scene >= 0) shot(mc, 100 + scene); if (wait > 0) return; }
-            scene++; if (scene >= Math.min(SCENES.length, SPOTS.size())) { log("CLIENT DONE"); mc.stop(); return; } int[] v = SCENES[scene], at = SPOTS.get(scene); wait = 520;
-            double a = Math.toRadians(v[5]); double px = at[0] + Math.cos(a) * v[6], pz = at[2] + Math.sin(a) * v[6], py = at[1] + v[7]; mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities();
-            op(mc, String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f facing %d %d %d", px, py, pz, at[0], at[1] + 3, at[2]));
-            s.execute(() -> { Settings q = new Settings(); q.set(K.MODE, v[0]); q.set(K.STYLE, v[1]); q.set(K.V_RADIUS, v[2]); q.set(K.SEED, v[3]); q.set(K.V_WALLS, v[4]); q.set(K.V_DENSITY, 4); q.set(K.DETAIL, 3); Plan p = new Plan(new WorldAdapter(l)); Tool.use(p, q, at[0], at[1], at[2], Dir.SOUTH); Jobs.submit(ME, l, p); log(p.message); });
+            if (!ready) return; if (busy || Jobs.pending() > 0) return; if (wait-- > 0) { if (wait == 480 && scene >= 0) aim(mc); if (wait == 1 && scene >= 0) shot(mc, 100 + scene); if (wait > 0) return; }
+            scene++; if (scene >= Math.min(SCENES.length, SPOTS.size())) { log("CLIENT DONE"); mc.stop(); return; } int[] v = SCENES[scene], at = SPOTS.get(scene); wait = 500; busy = true;
+            aim(mc);
+            s.execute(() -> { Settings q = new Settings(); q.set(K.MODE, v[0]); q.set(K.STYLE, v[1]); q.set(K.V_RADIUS, v[2]); q.set(K.SEED, v[3]); q.set(K.V_WALLS, v[4]); q.set(K.V_DENSITY, 4); q.set(K.DETAIL, 3); Plan p = new Plan(new WorldAdapter(l)); Tool.use(p, q, at[0], at[1], at[2], Dir.SOUTH); Jobs.submit(ME, l, p); log(p.message + " at " + at[1]); busy = false; });
+        }
+        static void aim(net.minecraft.client.Minecraft mc) {
+            int[] v = SCENES[scene], at = SPOTS.get(scene); double a = Math.toRadians(v[5]), px = at[0] + Math.cos(a) * v[6], pz = at[2] + Math.sin(a) * v[6], py = at[1] + v[7], flat = v[6], yaw = Math.toDegrees(Math.atan2(-(at[0] - px), at[2] - pz)), pitch = Math.toDegrees(Math.atan2(v[7] - 3, flat));
+            mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); op(mc, String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f %.1f %.1f", px, py, pz, yaw, pitch));
         }
         static void hide(net.minecraft.client.Minecraft mc, boolean v) { try { mc.options.getClass().getField("hideGui").setBoolean(mc.options, v); } catch (Throwable t) { log("no hideGui"); } }
         static Object find(Object o, Class<?> want) throws Exception { for (java.lang.reflect.Method m : o.getClass().getMethods()) if (m.getParameterCount() == 0 && want.isAssignableFrom(m.getReturnType())) return m.invoke(o); return null; }

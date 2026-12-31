@@ -8,7 +8,7 @@ modId = "villagewand"
 version = "${version}"
 displayName = "Village Wand"
 authors = "M4TDOA"
-logoFile = "villagewand_icon.png"
+${logo_key} = "villagewand_icon.png"
 description = '''Build whole villages in-game: procedural houses, shops, paths, rivers, terrain and trees from one Creative wand.'''
 
 [[dependencies.villagewand]]

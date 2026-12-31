@@ -12,7 +12,7 @@ sourceSets.main {
     resources.srcDirs = ["$root/res/common", "$root/res/neoforge"]
 }
 processResources {
-    def p = [version: project.version, java: '21', loader_min: '', mc_fabric: '', loader_range: '[21.1,)', mc_range: '[1.21.1]']
+    def p = [logo_key: 'logoFile', version: project.version, java: '21', loader_min: '', mc_fabric: '', loader_range: '[21.1,)', mc_range: '[1.21.1]']
     inputs.properties p
     filesMatching(['fabric.mod.json', 'META-INF/*.toml']) { expand p }
 }
