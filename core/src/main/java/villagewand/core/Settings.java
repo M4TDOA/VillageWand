@@ -10,8 +10,11 @@ public final class Settings {
         T_OP(0, Terrain.OPS.length - 1, 0), T_RADIUS(2, 32, 8), T_POWER(1, 10, 4), T_PAINT(0, Terrain.PAINT.length - 1, 0),
         TREE(0, Trees.TYPES.length - 1, 0), TREE_SIZE(0, 4, 1), TREE_COUNT(1, 30, 1), TREE_SPREAD(1, 24, 8),
         V_RADIUS(24, 80, 40), V_DENSITY(1, 5, 3), V_HOUSE(0, 4, 2), V_SHOPS(0, 1, 1), V_FARMS(0, 1, 1), V_WALLS(0, 1, 0), V_TREES(0, 1, 1), V_MIX(0, 1, 0), V_PEOPLE(0, 1, 0),
+        C_WALL(0, Part.WALL), C_ROOF(0, Part.ROOF), C_FRAME(0, Part.FRAME), C_TRIM(0, Part.TRIM), C_DOOR(0, Part.DOOR), C_GLASS(0, Part.GLASS), C_BASE(0, Part.BASE), C_CLOTH(0, Part.CLOTH),
         SEED(0, 9999999, 1234567), HAS(0, 1, 0), PX(-30000000, 30000000, 0), PY(-2048, 2048, 0), PZ(-30000000, 30000000, 0);
-        public final int min, max, def; K(int a, int b, int d) { min = a; max = b; def = d; }
+        public final int min, max, def; K(int a, int b, int d) { min = a; max = b; def = d; part = null; }
+        /** set for the material choices */
+        public final Part part; K(int d, Part p) { min = 0; max = p.ids.length - 1; def = d; part = p; }
     }
     private final int[] v = new int[K.values().length];
     public Settings() { for (K k : K.values()) v[k.ordinal()] = k.def; }
@@ -25,6 +28,7 @@ public final class Settings {
     public boolean on(K k) { return get(k) != 0; }
     public void set(K k, int x) { v[k.ordinal()] = Math.max(k.min, Math.min(k.max, x)); }
     @Override public String toString() { StringBuilder b = new StringBuilder(); for (int i = 0; i < v.length; i++) { if (i > 0) b.append(','); b.append(v[i]); } return b.toString(); }
+    public int[] parts() { int[] p = new int[Part.values().length]; for (K k : K.values()) if (k.part != null) p[k.part.ordinal()] = get(k); return p; }
     public long seed() { return get(K.SEED); }
     public void reroll() { set(K.SEED, new Rng(System.nanoTime() ^ seed()).i(10000000)); }
 }

@@ -18,6 +18,8 @@ public final class Building {
         public boolean interior = true, garden = true;
         /** 0 simple to 4 lavish, 2 is normal */
         public int detail = 2;
+        /** chosen materials by Part, null for none */
+        public int[] parts;
         public Opt() {}
         public Opt(Kind k, int style, int size, long seed) { kind = k; this.style = style; this.size = size; this.seed = seed; }
     }
@@ -37,7 +39,7 @@ public final class Building {
     private final int doorTop = 2;
 
     private Building(Opt o) {
-        this.o = o; st = Style.ALL[Math.floorMod(o.style, Style.ALL.length)];
+        this.o = o; st = Style.ALL[Math.floorMod(o.style, Style.ALL.length)].with(o.parts);
         r = new Rng(o.seed * 31 + o.kind.ordinal() * 7919L + o.size * 104729L + st.name.hashCode());
     }
     public static Blueprint generate(Opt o) { return new Building(o).run(); }

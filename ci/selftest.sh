@@ -7,6 +7,7 @@ echo eula=true > $R/eula.txt; printf 'gamemode=creative\nforce-gamemode=true\nle
 timeout 420 gradle -p builds/$T runServer -PselfTest=server --stacktrace > "$O/server.log" 2>&1; grep SELFTEST "$O/server.log" | cut -c1-900 | tee -a "$O/result.txt"
 mkdir -p $R/saves; rm -rf $R/saves/world; mv $R/world $R/saves/world; printf 'tutorialStep:none\nonboardAccessibility:false\nguiScale:2\nskipMultiplayerWarning:true\njoinedFirstServer:true\nmaxFps:60\nrenderDistance:10\nsimulationDistance:6\nsoundCategory_master:0.0\npauseOnLostFocus:false\npreferredGraphicsBackend:"opengl"\n' > $R/options.txt
 export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :9 -screen 0 1920x1080x24 +extension GLX & sleep 3
+[ "$T" = neoforge-26.4.1 ] && export SDL_VIDEO_FORCE_EGL=1 EGL_PLATFORM=x11
 timeout 480 gradle -p builds/$T runClient -PselfTest=client --stacktrace > "$O/client.log" 2>&1 & G=$!
 (sleep 200; xwd -root -display :9 2>/dev/null | convert xwd:- "$O/root.png") & wait $G; cp $R/screenshots/shot*.png "$O/" 2>/dev/null; cp -r $R/crash-reports "$O/" 2>/dev/null
 if [ "$T" = fabric-1.21.1 ]; then # pictures for the store pages

@@ -7,9 +7,9 @@ import java.util.Set;
 
 /** Lays out a whole village: square, streets, plots, buildings, farms, trees and an optional wall. */
 public final class Village {
-    public static final class Opt { public int style, radius = 40, density = 3, houseSize = 2, detail = 2; public boolean shops = true, farms = true, walls, trees = true, interior = true, mixed; public long seed; }
+    public static final class Opt { public int style, radius = 40, density = 3, houseSize = 2, detail = 2; public int[] parts; public boolean shops = true, farms = true, walls, trees = true, interior = true, mixed; public long seed; }
     private final Plan p; private final Opt o; private final Rng r; private final int cx, cy, cz; private final Set<Long> taken = new HashSet<>(), road = new HashSet<>(); private final Style st; private final String mix; public int count;
-    private Village(Plan p, int x, int y, int z, Opt o) { this.p = p; this.o = o; cx = x; cy = y; cz = z; r = new Rng(o.seed); st = Style.ALL[o.style]; mix = r.pick(st.path); }
+    private Village(Plan p, int x, int y, int z, Opt o) { this.p = p; this.o = o; cx = x; cy = y; cz = z; r = new Rng(o.seed); st = Style.ALL[o.style].with(o.parts); mix = r.pick(st.path); }
 
     public static int generate(Plan p, int x, int y, int z, Opt o) { Village v = new Village(p, x, y, z, o); v.run(); return v.count; }
 
@@ -62,7 +62,7 @@ public final class Village {
     private boolean clear(int x, int z, int m) { for (int i = -m; i <= m; i++) for (int j = -m; j <= m; j++) if (taken.contains(Plan.key(x + i, 0, z + j)) || built.contains(Plan.key(x + i, 0, z + j))) return false; return true; }
 
     private boolean put(Building.Opt q, int x, int y, int z, Dir f, boolean onSquare, boolean force) {
-        Blueprint b = Building.generate(q); List<int[]> cs = Placer.cells(b, x, z, f); int lo = 1 << 30, hi = -(1 << 30);
+        q.parts = o.parts; Blueprint b = Building.generate(q); List<int[]> cs = Placer.cells(b, x, z, f); int lo = 1 << 30, hi = -(1 << 30);
         for (int[] c : cs) { for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { long k = Plan.key(c[0] + i, 0, c[1] + j); if (built.contains(k) || !onSquare && taken.contains(k) && (i == 0 && j == 0 || road.contains(k) && !b.isFoot(0, 0))) return false; if (!onSquare && road.contains(k) && i == 0 && j == 0) return false; }
             if (!onSquare && Math.hypot(c[0] - cx, c[1] - cz) > o.radius + (o.walls ? 1 : 8)) return false; int g = p.ground(c[0], c[1], y); if (!onSquare && (p.water(c[0], c[1], g) || !p.natural(c[0], g, c[1]))) return false; lo = Math.min(lo, g); hi = Math.max(hi, g); }
         if (hi - lo > (b.soft ? 3 : 5 + q.size)) return false;
@@ -70,7 +70,8 @@ public final class Village {
         if (b.hasDoor) for (int i = 0; i < 8; i++) { int wx = x + f.dx * i, wz = z + f.dz * i; long k = Plan.key(wx, 0, wz); if (road.contains(k)) break; taken.add(k); int g = p.ground(wx, wz, fy); if (p.natural(wx, g, wz) && !p.water(wx, wz, g)) { p.clearAbove(wx, wz, g, 3); p.set(wx, g, wz, Style.mix(mix, wx, g, wz)); } }
         return true;
     }
-    private void lamps(List<double[]> s, int y, double half) { int side = 1; for (int i = 5; i < s.size() - 3; i += 11) { double[] a = s.get(i - 2), b = s.get(i + 2); double tx = b[0] - a[0], tz = b[1] - a[1], L = Math.max(1e-6, Math.hypot(tx, tz)); for (int t = 0; t < 2; t++) { int x = (int) Math.round(s.get(i)[0] - tz / L * (half + 1.3) * side), z = (int) Math.round(s.get(i)[1] + tx / L * (half + 1.3) * side); side = -side; int g = p.ground(x, z, y); long k = Plan.key(x, 0, z); if (built.contains(k) || road.contains(k) || p.water(x, z, g) || !p.natural(x, g, z)) continue; Placer.place(p, Building.generate(new Building.Opt(Kind.LAMP, o.style, 1, o.seed)), x, g, z, Dir.of(tz * -side, -tx * -side), false, null); mark(x, z, 1); built.add(k); break; } } }
+    private Blueprint lamp() { Building.Opt q = new Building.Opt(Kind.LAMP, o.style, 1, o.seed); q.parts = o.parts; return Building.generate(q); }
+    private void lamps(List<double[]> s, int y, double half) { int side = 1; for (int i = 5; i < s.size() - 3; i += 11) { double[] a = s.get(i - 2), b = s.get(i + 2); double tx = b[0] - a[0], tz = b[1] - a[1], L = Math.max(1e-6, Math.hypot(tx, tz)); for (int t = 0; t < 2; t++) { int x = (int) Math.round(s.get(i)[0] - tz / L * (half + 1.3) * side), z = (int) Math.round(s.get(i)[1] + tx / L * (half + 1.3) * side); side = -side; int g = p.ground(x, z, y); long k = Plan.key(x, 0, z); if (built.contains(k) || road.contains(k) || p.water(x, z, g) || !p.natural(x, g, z)) continue; Placer.place(p, lamp(), x, g, z, Dir.of(tz * -side, -tx * -side), false, null); mark(x, z, 1); built.add(k); break; } } }
 
     private void wall(int y) {
         String base = r.pick(st.base), post = r.pick(st.post), trim = r.pick(st.trim); boolean palisade = Style.pillar(post) && !st.name.equals("Castle") && r.chance(.5); int R = o.radius + 4, h = 4 + r.i(2); int n = (int) (R * 7); Noise nz = new Noise(o.seed + 9); Set<Long> done = new HashSet<>(); double prev = y;

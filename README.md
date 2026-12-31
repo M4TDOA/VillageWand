@@ -12,6 +12,7 @@
 - **35 kinds of builds.** 7 houses, 14 shops and 14 landmarks such as churches, windmills, watchtowers, wells and market stalls, each in 5 sizes.
 - **Millions of variations.** Footprint, roof, walls, windows, porch, chimney and furniture are generated from a seed, so builds are not picked from a list of templates.
 - **Details slider.** Five levels, from Simple to Lavish. Higher levels add pillars, framed windows, flower boxes, roof trim, weathered blocks, lanterns and fuller gardens.
+- **Your own colors.** Choose the walls, roof, frame, trim, door, windows, base and fabric from up to 34 materials each, or let them match the style.
 - **Paths and rivers.** Click from point to point. Paths avoid buildings, climb hills and bridge water. Rivers carve their own bed and banks.
 - **Terrain brushes.** Raise, lower, smooth, flatten, hills, mountains, terraces, valleys, lakes, islands, ground painting and plant clearing.
 - **20 kinds of trees**, each one grown differently.
@@ -19,9 +20,11 @@
 - **Undo and redo** for the last 40 actions.
 - **Vanilla only.** Everything is made of Minecraft's own blocks, and the menu uses the game's own buttons, so resource packs apply to it. Worlds stay intact if you remove the mod.
 
-| House options | Style picker |
+| House | Village |
 | --- | --- |
 | ![House options with a live preview](docs/img/menu-house.webp) | ![Village options](docs/img/menu-village.webp) |
+| **Colors** | **Terrain** |
+| ![Color choices for each part of a building](docs/img/menu-colors.webp) | ![Terrain brushes](docs/img/menu-terrain.webp) |
 | **Japanese** | **Plains** |
 | ![A Japanese village with cherry trees](docs/img/village-japanese.webp) | ![A plains village](docs/img/village-plains.webp) |
 

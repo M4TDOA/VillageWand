@@ -11,7 +11,7 @@ public final class Tool {
     public static Building.Opt building(Settings s) {
         int m = s.get(K.MODE), g = m - 1; Kind[] ks = Kind.group(g); int pick = s.get(g == 0 ? K.HOUSE : g == 1 ? K.SHOP : K.LANDMARK); Rng r = new Rng(s.seed() ^ 77);
         Kind k = pick == 0 || pick > ks.length ? r.pick(ks) : ks[pick - 1];
-        Building.Opt o = new Building.Opt(k, s.get(K.STYLE), s.get(K.SIZE), s.seed()); o.roof = s.get(K.ROOF); o.floors = s.get(K.FLOORS); o.interior = s.on(K.INTERIOR); o.garden = s.on(K.GARDEN); o.detail = s.get(K.DETAIL); return o;
+        Building.Opt o = new Building.Opt(k, s.get(K.STYLE), s.get(K.SIZE), s.seed()); o.roof = s.get(K.ROOF); o.floors = s.get(K.FLOORS); o.interior = s.on(K.INTERIOR); o.garden = s.on(K.GARDEN); o.detail = s.get(K.DETAIL); o.parts = s.parts(); return o;
     }
     public static Dir facing(Settings s, Dir look) { int f = s.get(K.FACING); return f == 0 ? look.opposite() : Dir.ALL[f - 1]; }
 
@@ -20,7 +20,7 @@ public final class Tool {
         Style st = Style.ALL[s.get(K.STYLE)]; long seed = s.seed() * 48271L + 11;
         switch (s.get(K.MODE)) {
             case 0: {
-                Village.Opt o = new Village.Opt(); o.style = s.get(K.STYLE); o.radius = s.get(K.V_RADIUS); o.density = s.get(K.V_DENSITY); o.houseSize = s.get(K.V_HOUSE); o.shops = s.on(K.V_SHOPS); o.farms = s.on(K.V_FARMS); o.walls = s.on(K.V_WALLS); o.trees = s.on(K.V_TREES); o.mixed = s.on(K.V_MIX); o.detail = s.get(K.DETAIL); o.seed = seed;
+                Village.Opt o = new Village.Opt(); o.style = s.get(K.STYLE); o.radius = s.get(K.V_RADIUS); o.density = s.get(K.V_DENSITY); o.houseSize = s.get(K.V_HOUSE); o.shops = s.on(K.V_SHOPS); o.farms = s.on(K.V_FARMS); o.walls = s.on(K.V_WALLS); o.trees = s.on(K.V_TREES); o.mixed = s.on(K.V_MIX); o.detail = s.get(K.DETAIL); o.parts = s.parts(); o.seed = seed;
                 int n = Village.generate(p, x, y, z, o); if (!s.on(K.V_PEOPLE)) p.villagers.clear(); p.message = st.name + " village: " + n + " buildings"; next(s); break; }
             case 1: case 2: case 3: {
                 Building.Opt o = building(s); Blueprint b = Building.generate(o); Placer.place(p, b, x, y, z, facing(s, look), s.on(K.BLEND), null); p.villagers.clear(); p.message = st.name + " " + o.kind.label.toLowerCase(java.util.Locale.ROOT); next(s); break; }

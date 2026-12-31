@@ -1,7 +1,7 @@
 package villagewand.core;
 
 /** Block palettes. Options are separated by ';', mixes inside an option by ','. */
-public final class Style {
+public final class Style implements Cloneable {
     public final String name, icon;
     public String[] base, wall, infill, post, floor, roof, trim, fence, door, pane, path, tree, chimney;
     public String light = "lantern", colors = "white,red", flowers = "poppy,dandelion,azure_bluet,oxeye_daisy";
@@ -90,6 +90,27 @@ public final class Style {
     private Style ground(String c) { ground = c; return this; }
     private Style up(int n) { raise = n; return this; }
     private Style snowy() { snow = true; return this; }
+
+    /** This style with the player's own materials. Arrays keep their length so the same seed keeps the same shape. */
+    public Style with(int[] parts) {
+        if (parts == null) return this; boolean any = false; for (int p : parts) any |= p > 0; if (!any) return this;
+        Style s; try { s = (Style) clone(); } catch (CloneNotSupportedException e) { throw new AssertionError(e); }
+        for (Part p : Part.values()) {
+            int c = p.ordinal() < parts.length ? parts[p.ordinal()] : 0; if (c <= 0 || c >= p.ids.length) continue; String v = p.ids[c];
+            switch (p) {
+                case WALL: s.wall = all(wall, v); s.infill = all(infill, v); s.walls = walls.clone(); s.walls[0] += s.walls[3]; s.walls[3] = 0; break; // log cabins would hide the choice
+                case ROOF: s.roof = all(roof, v); break;
+                case FRAME: s.post = all(post, v); break;
+                case TRIM: s.trim = all(trim, v); s.fence = all(fence, v); break;
+                case DOOR: s.door = all(door, v); break;
+                case GLASS: s.pane = all(pane, v); break;
+                case BASE: s.base = all(base, v); s.chimney = all(chimney, v); break;
+                default: { String[] n = colors.split(","); java.util.Arrays.fill(n, v); s.colors = String.join(",", n); }
+            }
+        }
+        return s;
+    }
+    private static String[] all(String[] a, String v) { String[] n = new String[a.length]; java.util.Arrays.fill(n, v); return n; }
 
     /** Full block that belongs to a stairs/slab family. */
     public static String full(String f) {

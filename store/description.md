@@ -9,6 +9,7 @@
 - **35 kinds of builds in 5 sizes:** 7 houses, 14 shops and 14 landmarks such as churches, windmills, watchtowers and wells, furnished inside
 - **Millions of variations:** buildings are generated from a seed, not picked from templates
 - **Details slider:** from simple houses to lavish ones with pillars, framed windows, flower boxes and gardens
+- **Your own colors:** choose the walls, roof, frame, trim, door, windows, base and fabric, or let them match the style
 - **Paths and rivers:** click from point to point; paths climb hills and bridge water
 - **Terrain brushes:** raise, lower, smooth, flatten, hills, mountains, terraces, valleys, lakes, islands and ground painting
 - **20 kinds of trees**, each grown differently
