@@ -40,13 +40,13 @@ final class Hook {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 100) return; MinecraftServer s = mc.getSingleplayerServer(); ServerLevel l = s.overworld();
             if (c == 100) { op(mc, "gamemode creative @a"); op(mc, "op @a"); op(mc, "gamerule doDaylightCycle false"); op(mc, "gamerule doMobSpawning false"); op(mc, "time set 2500"); op(mc, "weather clear"); hide(mc, true);
                 s.execute(() -> { try { WorldAdapter w = new WorldAdapter(l); Plan p = new Plan(w); for (int[] q : new int[][]{{105, -181}, {-210, -363}, {592, -215}, {593, 593}, {-109, 620}, {-959, -427}}) SPOTS.add(new int[]{q[0], p.ground(q[0], q[1], 90), q[1]}); } catch (Throwable t) { t.printStackTrace(); } ready = true; }); return; }
-            mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); if (!ready) return; if (c % 40 == 0) calm(mc); if (busy || Jobs.pending() > 0) return; if (wait-- > 0) { if (wait == 680 && scene >= 0) aim(mc); if (wait == 1 && scene >= 0) shot(mc, 100 + scene); if (wait > 0) return; }
-            scene++; if (scene >= Math.min(SCENES.length, SPOTS.size())) { log("CLIENT DONE"); mc.stop(); return; } int[] v = SCENES[scene], at = SPOTS.get(scene); wait = 700; busy = true;
+            mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); if (!ready) return; if (c % 40 == 0) calm(mc); if (busy || Jobs.pending() > 0) return; if (wait-- > 0) { if (wait == 2580 && scene >= 0) aim(mc); if (wait == 1 && scene >= 0) shot(mc, 100 + scene); if (wait > 0) return; }
+            scene++; if (scene >= Math.min(SCENES.length, SPOTS.size())) { log("CLIENT DONE"); mc.stop(); return; } int[] v = SCENES[scene], at = SPOTS.get(scene); wait = 2600; busy = true;
             aim(mc);
             s.execute(() -> { Settings q = new Settings(); q.set(K.MODE, v[0]); q.set(K.STYLE, v[1]); q.set(K.V_RADIUS, v[2]); q.set(K.SEED, v[3]); q.set(K.V_WALLS, v[4]); q.set(K.V_DENSITY, 4); q.set(K.DETAIL, 3); Plan p = new Plan(new WorldAdapter(l)); Tool.use(p, q, at[0], at[1], at[2], Dir.SOUTH); Jobs.submit(ME, l, p); log(p.message + " at " + at[1]); busy = false; });
         }
         static void aim(net.minecraft.client.Minecraft mc) {
-            int[] v = SCENES[scene], at = SPOTS.get(scene); double a = Math.toRadians(v[5]), px = at[0] + Math.cos(a) * v[6], pz = at[2] + Math.sin(a) * v[6], py = at[1] + v[7], flat = v[6], yaw = Math.toDegrees(Math.atan2(-(at[0] - px), at[2] - pz)), pitch = Math.toDegrees(Math.atan2(v[7] - 3, flat));
+            int[] v = SCENES[scene], at = SPOTS.get(scene); double a = Math.toRadians(v[5]), px = at[0] + Math.cos(a) * v[6], pz = at[2] + Math.sin(a) * v[6], py = at[1] + v[7], flat = v[6], yaw = Math.toDegrees(Math.atan2(-(at[0] - px), at[2] - pz)), pitch = Math.toDegrees(Math.atan2(v[7] + 5, flat));
             mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); op(mc, String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f %.1f %.1f", px, py, pz, yaw, pitch));
         }
         // ---- recording: every client tick is one frame; "tick rate" slows the game so each frame is drawn
