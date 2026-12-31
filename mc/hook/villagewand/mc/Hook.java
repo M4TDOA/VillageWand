@@ -101,7 +101,7 @@ final class Hook {
                 if (k == 0) log("screenshot api " + all);
             } catch (Throwable t) { log("shot failed " + t + " " + t.getCause()); } }
         static void tick() {
-            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 160) return; int k = (c - 160) / 70, r = (c - 160) % 70;
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 160) return; int k = (c - 160) / 160, r = (c - 160) % 160;
             if (r == 0) {
                 if (k == 0) { op(mc, "gamemode creative @a"); op(mc, "op @a"); op(mc, "gamerule doDaylightCycle false"); op(mc, "time set 2000"); op(mc, "weather clear"); op(mc, "tp @a 0 120 -58 0 45"); Compat.command("villagewand give"); }
                 else if (k >= 1 && k <= 8) { Settings s = new Settings(); s.set(K.MODE, k - 1); s.set(K.STYLE, new int[]{7, 5, 0, 6, 5, 0, 0, 7}[k - 1]); s.set(K.T_OP, 5); s.set(K.T_POWER, 7); s.set(K.TREE_COUNT, 6); s.set(K.SEED, 4242 + k); s.set(K.DETAIL, 4); s.set(K.V_RADIUS, 34); if (k == 3) { s.set(K.C_WALL, 8); s.set(K.C_ROOF, 19); s.set(K.C_FRAME, 3); s.set(K.C_TRIM, 3); s.set(K.C_CLOTH, 9); } WandScreen w = new WandScreen(s.toString()); if (k == 3) w.page(true, false, null); if (k == 4) w.page(true, false, K.C_ROOF); Compat.setScreen(w); }
@@ -110,7 +110,7 @@ final class Hook {
                 else if (k == 11) { net.minecraft.world.phys.BlockHitResult h = Wand.look(mc.player); log("at " + mc.player.position() + " hit " + (h == null ? "none" : h.getBlockPos())); log("held cfg " + Compat.getCfg(Wand.held(mc.player))); log("CLIENT DONE"); mc.stop(); }
             }
             if (k <= 1) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); }
-            if (r == 45) { shot(mc, k); log("SHOT " + k); }
+            if (r == 140) { shot(mc, k); log("SHOT " + k); }
         }
     }
 }
