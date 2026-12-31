@@ -17,7 +17,7 @@ public final class Preview {
     }
     /** ARGB pixels, transparent where there is nothing. */
     public static int[] draw(Settings in, int w, int h, double yaw) {
-        Settings s = Settings.parse(in.toString()); int m = s.get(K.MODE); if (m >= 1 && m <= 3) return Raster.blueprint(Building.generate(Tool.building(s)), w, h, yaw, 0);
+        Settings s = Settings.parse(in.toString()); int m = s.get(K.MODE); if (Tool.onGrid(s)) return Raster.blueprint(Grid.sample(s), w, h, yaw, 0); if (m >= 1 && m <= 3) return Raster.blueprint(Building.generate(Tool.building(s)), w, h, yaw, 0);
         Style st = Style.ALL[s.get(K.STYLE)]; int op = s.get(K.T_OP); boolean isle = m == 6 && op == 9; String top = m == 0 || m == 7 ? st.ground : "grass_block";
         if (m == 7) { String t = Trees.TYPES[s.get(K.TREE)]; if (t.equals("cactus") || t.equals("palm")) top = "sand"; }
         Land l = new Land(m == 0 ? 7 : m == 6 ? 12 : m == 7 ? 1 : 12, top, isle ? 70 : -99); Plan p = new Plan(l); int r = m == 0 ? s.get(K.V_RADIUS) + 8 : m == 6 ? s.get(K.T_RADIUS) + 5 : m == 7 ? (s.get(K.TREE_COUNT) == 1 ? 6 : s.get(K.TREE_SPREAD) + 5) : 26;

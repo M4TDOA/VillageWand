@@ -2,6 +2,9 @@ package villagewand.mc;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -14,7 +17,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** The few calls that differ between Minecraft versions (1.20.1). */
 public final class Compat {
@@ -32,6 +38,11 @@ public final class Compat {
     public static String getCfg(ItemStack s) { return s.hasTag() ? s.getTag().getString(TAG) : ""; }
     public static void setCfg(ItemStack s, String v) { s.getOrCreateTag().putString(TAG, v); }
     public static void overlay(Player p, String t) { p.displayClientMessage(Component.literal(t), true); }
+    /** The sound and dust of a block being placed or broken by hand. */
+    public static void effect(ServerLevel l, BlockPos p, BlockState s, boolean broken, boolean sound) {
+        l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), p.getX() + .5, p.getY() + .5, p.getZ() + .5, broken ? 6 : 3, .3, .3, .3, .05);
+        if (sound) { SoundType t = s.getSoundType(); l.playSound(null, p, broken ? t.getBreakSound() : t.getPlaceSound(), SoundSource.BLOCKS, (t.getVolume() + 1) / 3, t.getPitch() * .8f); }
+    }
     public static void summonVillager(ServerLevel l, int x, int y, int z) { MinecraftServer s = l.getServer(); s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withLevel(l).withSuppressedOutput(), "summon minecraft:villager " + x + " " + y + " " + z); }
     /** Client side helpers, kept apart so a dedicated server never loads them. */
     public static void setScreen(Object s) { Client.setScreen(s); }

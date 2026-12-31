@@ -11,6 +11,7 @@ public final class Settings {
         TREE(0, Trees.TYPES.length - 1, 0), TREE_SIZE(0, 4, 1), TREE_COUNT(1, 30, 1), TREE_SPREAD(1, 24, 8),
         V_RADIUS(24, 80, 40), V_DENSITY(1, 5, 3), V_HOUSE(0, 4, 2), V_SHOPS(0, 1, 1), V_FARMS(0, 1, 1), V_WALLS(0, 1, 0), V_TREES(0, 1, 1), V_MIX(0, 1, 0), V_PEOPLE(0, 1, 0),
         C_WALL(0, Part.WALL), C_ROOF(0, Part.ROOF), C_FRAME(0, Part.FRAME), C_TRIM(0, Part.TRIM), C_DOOR(0, Part.DOOR), C_GLASS(0, Part.GLASS), C_BASE(0, Part.BASE), C_CLOTH(0, Part.CLOTH),
+        GRID(0, 1, 0), G_SIZE(5, 9, 7), G_WIDTH(1, 4, 1), G_DEPTH(1, 4, 1), G_ACTION(0, 2, 0), ANIM(0, 3, 2),
         SEED(0, 9999999, 1234567), HAS(0, 1, 0), PX(-30000000, 30000000, 0), PY(-2048, 2048, 0), PZ(-30000000, 30000000, 0);
         public final int min, max, def; K(int a, int b, int d) { min = a; max = b; def = d; part = null; }
         /** set for the material choices */

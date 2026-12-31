@@ -21,12 +21,15 @@ public final class Placer {
         return l;
     }
 
-    public static int place(Plan p, Blueprint b, int ax, int ay, int az, Dir f, boolean blend, Set<Long> locked) {
-        int ox = b.hasDoor ? b.doorX : 0, oz = b.hasDoor ? b.doorZ - 1 : 0, rot = f.ordinal();
-        List<int[]> cells = cells(b, ax, az, f); Set<Long> foot = new HashSet<>(); List<Integer> hs = new ArrayList<>(); int water = Integer.MIN_VALUE;
+    public static int place(Plan p, Blueprint b, int ax, int ay, int az, Dir f, boolean blend, Set<Long> locked) { return place(p, b, ax, ay, az, f, blend, locked, Integer.MIN_VALUE); }
+
+    /** fixedY: height of the ground floor, or MIN_VALUE to follow the ground. With a fixed height, the anchor is the blueprint's origin. */
+    static int place(Plan p, Blueprint b, int ax, int ay, int az, Dir f, boolean blend, Set<Long> locked, int fixedY) {
+        boolean fixed = fixedY != Integer.MIN_VALUE; int ox = b.hasDoor && !fixed ? b.doorX : 0, oz = b.hasDoor && !fixed ? b.doorZ - 1 : 0, rot = f.ordinal(), dx = fixed ? b.doorX : 0, dz = fixed ? b.doorZ - 1 : 0;
+        List<int[]> cells = new ArrayList<>(); for (Long k : b.foot) { int x = Plan.kx(k) - ox, z = Plan.kz(k) - oz; cells.add(new int[]{ax + rx(x, z, f), az + rz(x, z, f)}); } Set<Long> foot = new HashSet<>(); List<Integer> hs = new ArrayList<>(); int water = Integer.MIN_VALUE;
         for (int[] c : cells) { foot.add(Plan.key(c[0], 0, c[1])); int g = p.ground(c[0], c[1], ay); hs.add(g); int w = g; while (w < g + 30 && p.kind(c[0], w + 1, c[1]) == Blocks.FLUID) w++; if (w > g) water = Math.max(water, w); }
         if (hs.isEmpty()) return ay; Collections.sort(hs);
-        int q = hs.get((int) ((hs.size() - 1) * .55)); if (water > q) q = water; int fy = q + b.raise;
+        int q = hs.get((int) ((hs.size() - 1) * .55)); if (water > q) q = water; if (fixed) q = fixedY - b.raise; int fy = q + b.raise;
         int minX = 1 << 30, minZ = 1 << 30, maxX = -(1 << 30), maxZ = -(1 << 30); for (int[] c : cells) { minX = Math.min(minX, c[0]); maxX = Math.max(maxX, c[0]); minZ = Math.min(minZ, c[1]); maxZ = Math.max(maxZ, c[1]); }
         // blend the ground around the building
         if (blend) { int M = 5; for (int x = minX - M; x <= maxX + M; x++) for (int z = minZ - M; z <= maxZ + M; z++) {
@@ -41,6 +44,7 @@ public final class Placer {
             for (int y = in ? fy + 1 : fy + 2; y <= fy + bb[4] + 1; y++) { int k = p.kind(x, y, z); if (k == Blocks.PLANT || k == Blocks.TREE || k == Blocks.NATURAL && in) p.set(x, y, z, Blocks.AIR); }
         }
         // foundation
+        if (fixed) p.record = new HashSet<>();
         for (int[] c : cells) {
             int g = Math.min(p.ground(c[0], c[1], ay), fy); boolean post = !b.stilts || Math.floorMod(c[0] - minX, 3) == 0 && Math.floorMod(c[1] - minZ, 3) == 0 || c[0] == maxX && c[1] == maxZ;
             for (int y = fy - 1; y >= g && y > fy - 24; y--) { int k = p.kind(c[0], y, c[1]); if (k == Blocks.NATURAL && y <= g) break; if (post) p.set(c[0], y, c[1], b.stilts ? Building.log(b.stiltPost, "y") : Style.mix(b.baseMix, c[0], y, c[1])); else if (k == Blocks.PLANT || k == Blocks.TREE) p.set(c[0], y, c[1], Blocks.AIR); }
@@ -59,7 +63,7 @@ public final class Placer {
             p.set(wx, fy + y, wz, s);
         }
         if (b.hasDoor) { // steps down to the ground
-            int w = 1; for (int i = 0; i < 9; i++) { int lx = 0, lz = -i, yy = fy - i; boolean done = false; for (int k = -w; k <= w; k++) { int wx = ax + rx(k, lz, f), wz = az + rz(k, lz, f); if (foot.contains(Plan.key(wx, 0, wz))) continue; int g = p.ground(wx, wz, fy); int kd = p.kind(wx, g, wz);
+            int w = 1; for (int i = 0; i < 9; i++) { int lz = -i + dz, yy = fy - i; boolean done = false; for (int k = -w; k <= w; k++) { int wx = ax + rx(k + dx, lz, f), wz = az + rz(k + dx, lz, f); if (foot.contains(Plan.key(wx, 0, wz))) continue; int g = p.ground(wx, wz, fy); int kd = p.kind(wx, g, wz);
                     if (g >= yy) { if (k == 0) { done = true; for (int y = yy + 1; y <= g && y < yy + 4; y++) if (kd == Blocks.NATURAL) p.set(wx, y, wz, Blocks.AIR); } continue; }
                     p.set(wx, yy, wz, b.stairFamily + "_stairs[facing=" + f.opposite().id() + "]"); for (int y = yy - 1; y > g && y > yy - 12; y--) p.set(wx, y, wz, Style.mix(b.baseMix, wx, y, wz)); for (int y = yy + 1; y < yy + 3; y++) if (p.kind(wx, y, wz) == Blocks.PLANT) p.set(wx, y, wz, Blocks.AIR); }
                 if (done) break; }

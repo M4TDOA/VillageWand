@@ -27,7 +27,11 @@ public final class Ghost {
         Hook.client(); Minecraft mc = Minecraft.getInstance(); LocalPlayer p = mc.player; if (p == null || mc.level == null || ++time % 5 != 0) return;
         ItemStack st = Wand.held(p); if (st.isEmpty() || !Wand.allowed(p)) return; BlockHitResult hit = Wand.look(p); if (hit == null) return;
         Settings s = Settings.parse(Compat.getCfg(st)); int m = s.get(K.MODE); BlockPos at = hit.getBlockPos(); Level l = mc.level; double y = at.getY() + 1.15;
-        if (m >= 1 && m <= 3) {
+        if (Tool.onGrid(s)) { // the grid cells the next piece will fill
+            int n = s.get(K.G_SIZE); net.minecraft.core.Direction side = hit.getDirection(); boolean add = s.get(K.G_ACTION) == 0; int cx = Math.floorDiv(at.getX() + (add ? side.getStepX() : 0), n), cz = Math.floorDiv(at.getZ() + (add ? side.getStepZ() : 0), n);
+            List<int[]> cells = add ? villagewand.core.Grid.piece(s, cx, cz, Wand.dir(p)) : java.util.Collections.singletonList(new int[]{cx, cz}); ParticleOptions c = add ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.FLAME;
+            for (int[] q : cells) for (int i = 0; i <= n; i++) { double x0 = q[0] * n, z0 = q[1] * n; dot(l, c, x0 + i, y, z0); dot(l, c, x0 + i, y, z0 + n); dot(l, c, x0, y, z0 + i); dot(l, c, x0 + n, y, z0 + i); if (i > 0 && i <= 4) for (int k = 0; k < 4; k++) dot(l, c, x0 + (k & 1) * n, y + i, z0 + (k >> 1) * n); }
+        } else if (m >= 1 && m <= 3) {
             String k = s.toString(); if (!k.equals(key)) { key = k; print = Building.generate(Tool.building(s)); }
             Dir f = Tool.facing(s, Wand.dir(p)); List<int[]> cells = Placer.cells(print, at.getX(), at.getZ(), f); java.util.HashSet<Long> set = new java.util.HashSet<>(); for (int[] c : cells) set.add(Plan.key(c[0], 0, c[1]));
             int top = Math.min(40, print.bounds(false)[4]); Plan w = new Plan(new WorldAdapter(l));

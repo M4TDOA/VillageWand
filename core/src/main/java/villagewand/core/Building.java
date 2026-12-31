@@ -6,6 +6,8 @@ import java.util.List;
 /** Grammar based building generator: footprint wings, storeys, wall patterns, height-field roofs, details, furniture. */
 public final class Building {
     static final int H = 4;
+    /** interior masks cover OFF blocks to each side of the origin */
+    static final int OFF = 80, SPAN = 2 * OFF;
     static final int GABLE = 0, HIP = 1, GAMBREL = 2, SALTBOX = 3, SHED = 4, FLAT = 5, PAGODA = 6, SPIRE = 7;
     public static final String[] ROOFS = {"Auto", "Gable", "Hip", "Gambrel", "Saltbox", "Shed", "Flat", "Pagoda", "Spire"};
     /** Names of the detail levels. */
@@ -20,6 +22,8 @@ public final class Building {
         public int detail = 2;
         /** chosen materials by Part, null for none */
         public int[] parts;
+        /** grid building: rectangles {x0, z0, x1, z1, floors} to merge into one building */
+        public List<int[]> cells;
         public Opt() {}
         public Opt(Kind k, int style, int size, long seed) { kind = k; this.style = style; this.size = size; this.seed = seed; }
     }
@@ -101,7 +105,36 @@ public final class Building {
     }
     private int roofShape() { return o.roof > 0 ? o.roof - 1 : Style.weighted(r, st.roofs); }
 
+    /** Joined pieces: one wing for each rectangle, with roofs that run into each other. */
+    private void joined() {
+        int shape = roofShape(); long h = o.seed * 0x9E3779B97F4A7C15L; List<int[]> cs = o.cells; int big = 0;
+        for (int i = 0; i < cs.size(); i++) if (area(cs.get(i)) * (cs.get(i)[4] + 3) > area(cs.get(big)) * (cs.get(big)[4] + 3)) big = i;
+        List<int[]> order = new ArrayList<>(cs); order.add(0, order.remove(big));
+        for (int[] c : order) {
+            int up = 0; for (int[] d : cs) if (d != c && touch(c, d)) up = Math.max(up, d[4]);
+            int w = c[2] - c[0] + 1, d = c[3] - c[1] + 1, rs = shape; boolean tower = w == d && w <= 9 && c[4] > up && c[4] > 1 && cs.size() > 1; long q = (h ^ c[0] * 7349L ^ c[1] * 9151L) >>> 7;
+            if (o.roof == 0 && tower && shape != FLAT) rs = new int[]{SPIRE, HIP, shape == PAGODA ? PAGODA : SPIRE, shape}[(int) (q & 3)];
+            if (rs == SHED && cs.size() > 1) rs = GABLE;
+            Wing g = wing(c[0], c[1], w, d, c[4], rs); if (w == d) g.axisX = (q & 4) != 0;
+            // run the ridge into the longest neighbour of the same height so the roofs meet in a valley
+            if (rs == GABLE || rs == GAMBREL || rs == SALTBOX || rs == HIP || rs == PAGODA) {
+                int[] best = null; for (int[] n : cs) if (n != c && n[4] == c[4] && touch(c, n) && area(n) >= area(c) && (area(n) > area(c) || cs.indexOf(n) < cs.indexOf(c)) && (best == null || area(n) > area(best))) best = n;
+                if (best != null) {
+                    if (best[0] > c[2]) { g.x1 = best[0] + (best[2] - best[0]) / 2; g.axisX = true; } else if (best[2] < c[0]) { g.x0 = best[2] - (best[2] - best[0]) / 2; g.axisX = true; }
+                    else if (best[1] > c[3]) { g.z1 = best[1] + (best[3] - best[1]) / 2; g.axisX = false; } else { g.z0 = best[3] - (best[3] - best[1]) / 2; g.axisX = false; }
+                    // the overlap must stay inside the neighbour
+                    if (g.axisX ? g.z0 < best[1] || g.z1 > best[3] : g.x0 < best[0] || g.x1 > best[2]) { g.x0 = c[0]; g.z0 = c[1]; g.x1 = c[2]; g.z1 = c[3]; }
+                }
+            }
+        }
+        for (Wing g : wings) { maxF = Math.max(maxF, g.floors); for (int x = g.x0; x <= g.x1; x++) for (int z = g.z0; z <= g.z1; z++) b.foot(x, z); }
+        b.raise = Math.min(b.raise, 1);
+    }
+    private static int area(int[] c) { return (c[2] - c[0] + 1) * (c[3] - c[1] + 1); }
+    private static boolean touch(int[] a, int[] b) { return a[0] <= b[2] + 1 && b[0] <= a[2] + 1 && a[1] <= b[3] + 1 && b[1] <= a[3] + 1 && !((a[0] == b[2] + 1 || b[0] == a[2] + 1) && (a[1] == b[3] + 1 || b[1] == a[3] + 1)); }
+
     private void layout() {
+        if (o.cells != null) { joined(); return; }
         int s = Math.max(0, Math.min(4, o.size));
         int w = r.in(W[s][0], W[s][1]), d = r.in(D[s][0], D[s][1]);
         int f = s == 0 ? 1 : s == 1 ? r.in(1, 2) : s == 2 ? r.in(1, 2) : r.in(2, 3);
@@ -188,9 +221,9 @@ public final class Building {
         for (Dir q : Dir.ALL) if (!in(x + q.dx, z + q.dz, l)) { if (d != null) return null; d = q; }
         return d;
     }
-    private boolean[][][] mask0() { // [x+off][z+off][level], offset 24
-        boolean[][][] m = new boolean[80][80][maxF];
-        for (int x = -24; x < 56; x++) for (int z = -24; z < 56; z++) for (int l = 0; l < maxF; l++) m[x + 24][z + 24][l] = in(x, z, l) && !edge(x, z, l);
+    private boolean[][][] mask0() { // [x+OFF][z+OFF][level]
+        boolean[][][] m = new boolean[SPAN][SPAN][maxF]; int[] e = ext();
+        for (int x = e[0]; x <= e[2]; x++) for (int z = e[1]; z <= e[3]; z++) for (int l = 0; l < maxF; l++) m[x + OFF][z + OFF][l] = in(x, z, l) && !edge(x, z, l);
         return m;
     }
     private int[] ext() {
@@ -557,6 +590,7 @@ public final class Building {
         Wing m = wings.get(0); int f = m.floors; for (Wing g : wings) if (!g.dormer && g.floors > f) f = g.floors;
         if (f < 2) return;
         Wing t = m; for (Wing g : wings) if (!g.dormer && g.floors > t.floors) t = g;
+        if (o.cells != null) { List<Wing> all = new ArrayList<>(wings); int done = 0; for (Wing g : all) if (!g.dormer && g.floors > 1 && done++ < 4) shaft(g, g.floors, 0); return; }
         shaft(m, m.floors, 0); if (t != m) shaft(t, t.floors, Math.max(0, 0));
     }
     private void shaft(Wing m, int floors, int from) {

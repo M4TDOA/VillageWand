@@ -1,10 +1,12 @@
 package villagewand.mc;
 
+import java.util.List;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -15,8 +17,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import villagewand.core.Dir;
+import villagewand.core.Grid;
 import villagewand.core.Plan;
 import villagewand.core.Settings;
+import villagewand.core.Settings.K;
 import villagewand.core.Tool;
 
 /** Shared behaviour of the wand on every loader. */
@@ -39,12 +43,13 @@ public final class Wand {
         if (player.isShiftKeyDown() || !(player instanceof ServerPlayer)) return;
         if (!allowed(player)) { Compat.overlay(player, "The Village Wand only builds in Creative mode"); return; }
         BlockHitResult hit = look(player); if (hit == null) { Compat.overlay(player, "Aim at the ground. Sneak + right-click opens the menu"); return; }
-        if (Jobs.busy()) { Compat.overlay(player, "Still building, one moment"); return; }
-        run((ServerPlayer) player, (ServerLevel) level, stack, hit.getBlockPos());
+        run((ServerPlayer) player, (ServerLevel) level, stack, hit.getBlockPos(), hit.getDirection());
     }
-    public static int run(ServerPlayer player, ServerLevel level, ItemStack stack, BlockPos at) {
-        String cfg = Compat.getCfg(stack); Settings s = Settings.parse(cfg); Plan plan = new Plan(new WorldAdapter(level));
-        Tool.use(plan, s, at.getX(), at.getY(), at.getZ(), dir(player)); int n = Jobs.submit(player.getUUID(), level, plan);
+    public static int run(ServerPlayer player, ServerLevel level, ItemStack stack, BlockPos at, Direction side) {
+        String cfg = Compat.getCfg(stack); Settings s = Settings.parse(cfg); int speed = s.get(K.MODE) == 6 ? 0 : s.get(K.ANIM); Jobs.flush();
+        Plan plan = new Plan(new WorldAdapter(level)); Grid grid = Tool.onGrid(s) ? Grids.of(level) : null; List<Object> before = grid == null ? null : grid.snapshot();
+        Tool.use(plan, s, at.getX(), at.getY(), at.getZ(), dir(player), side.getStepX(), side.getStepY(), side.getStepZ(), grid); int n = Jobs.submit(player.getUUID(), level, plan, speed, grid, before);
+        if (grid != null) Grids.save(level);
         String now = s.toString(); if (!now.equals(cfg)) Compat.setCfg(stack, now);
         Compat.overlay(player, plan.message + (n > 0 ? " (" + n + " blocks)" : "")); return n;
     }
@@ -64,6 +69,7 @@ public final class Wand {
     }
     private static int history(CommandSourceStack src, boolean undo) {
         ServerPlayer p = src.getPlayer(); if (p == null) return 0; if (!allowed(p)) { Compat.overlay(p, "Creative mode only"); return 0; }
-        boolean ok = undo ? Jobs.undo(p.getUUID()) : Jobs.redo(p.getUUID()); Compat.overlay(p, ok ? (undo ? "Undone" : "Redone") : (undo ? "Nothing to undo" : "Nothing to redo")); return ok ? 1 : 0;
+        int speed = Math.min(1, Settings.parse(Compat.getCfg(held(p))).get(K.ANIM));
+        boolean ok = undo ? Jobs.undo(p.getUUID(), speed) : Jobs.redo(p.getUUID(), speed); if (ok) Grids.save(src.getLevel()); Compat.overlay(p, ok ? (undo ? "Undone" : "Redone") : (undo ? "Nothing to undo" : "Nothing to redo")); return ok ? 1 : 0;
     }
 }

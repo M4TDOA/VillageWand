@@ -11,6 +11,12 @@ public final class Plan implements WorldView {
     public final LinkedHashMap<Long, String> edits = new LinkedHashMap<>();
     public final List<int[]> villagers = new ArrayList<>();
     public String message = "";
+    /** when set, every edit is also recorded here */
+    public java.util.Set<Long> record;
+    /** positions this tool built earlier, which it may replace even if they hold a container */
+    public java.util.Set<Long> owned = java.util.Collections.emptySet();
+    /** how the edits appear: layer by layer, or spreading from a point */
+    public int[] from;
     public Plan(WorldView w) { world = w; }
 
     public static long key(int x, int y, int z) { return ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (y & 0xFFF); }
@@ -30,8 +36,8 @@ public final class Plan implements WorldView {
     public void set(int x, int y, int z, String s) {
         if (y <= world.minY() || y >= world.maxY()) return;
         long k = key(x, y, z);
-        if (!edits.containsKey(k) && Blocks.kind(world.id(x, y, z)) == Blocks.PROTECTED) return;
-        edits.put(k, s);
+        if (!edits.containsKey(k) && Blocks.kind(world.id(x, y, z)) == Blocks.PROTECTED && !(owned.contains(k) && !world.id(x, y, z).equals("bedrock"))) return;
+        edits.put(k, s); if (record != null && !s.equals(Blocks.AIR)) record.add(k);
     }
     public void setIfFree(int x, int y, int z, String s) {
         int k = kind(x, y, z);

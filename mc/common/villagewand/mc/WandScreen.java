@@ -20,26 +20,27 @@ public final class WandScreen extends CompatScreen {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "VillageWand preview"); t.setDaemon(true); return t; });
     private static double yaw = .6;
 
-    private final Settings s; private final String before; private int x, y; private K picking; private boolean colors;
+    private final Settings s; private final String before; private int x, y; private K picking; private boolean colors, grid;
     private final List<Object[]> icons = new ArrayList<>(); // item id, x, y
     private volatile int[] ready; private volatile int wanted; private boolean loading;
 
     public WandScreen(String cfg) { super("Village Wand"); s = Settings.parse(cfg); before = cfg; }
     public static void open() { Minecraft mc = Minecraft.getInstance(); if (mc.player != null) Compat.setScreen(new WandScreen(Compat.getCfg(Wand.held(mc.player)))); }
     /** Opens a page directly. */
-    void page(boolean colorPage, K pick) { colors = colorPage; picking = pick; }
+    void page(boolean colorPage, boolean gridPage, K pick) { colors = colorPage; grid = gridPage; picking = pick; }
 
     // ------------------------------------------------------------ layout
     @Override protected void build() {
         x = (width - W) / 2; y = (height - H) / 2; icons.clear();
         for (int i = 0; i < Tool.MODES.length; i++) {
-            final int m = i; Button b = button("", x + 8 + i * 37, y + 7, 36, 20, () -> { s.set(K.MODE, m); picking = null; colors = false; changed(true); }); b.setTooltip(tip(Tool.MODES[i])); b.active = s.get(K.MODE) != i; icons.add(new Object[]{Tool.MODE_ICONS[i], x + 18 + i * 37, y + 9});
+            final int m = i; Button b = button("", x + 8 + i * 37, y + 7, 36, 20, () -> { s.set(K.MODE, m); picking = null; colors = false; grid = false; changed(true); }); b.setTooltip(tip(Tool.MODES[i])); b.active = s.get(K.MODE) != i; icons.add(new Object[]{Tool.MODE_ICONS[i], x + 18 + i * 37, y + 9});
         }
         button("New look", x + 8, y + 150, 66, 20, () -> { s.reroll(); changed(false); }).setTooltip(tip("Rolls a new random variation"));
         button("Turn", x + 76, y + 150, 36, 20, () -> { yaw += Math.PI / 4; draw(); }).setTooltip(tip("Turns the preview"));
         button("Undo", x + 8, y + 172, 51, 20, () -> send("undo")); button("Redo", x + 61, y + 172, 51, 20, () -> send("redo"));
-        button("Done", x + 8, y + 197, W - 16, 20, this::onClose);
-        if (picking != null) picker(); else if (colors) colors(); else options();
+        button("Animation: " + new String[]{"Off", "Fast", "Normal", "Slow"}[s.get(K.ANIM)], x + 8, y + 197, 104, 20, () -> { s.set(K.ANIM, (s.get(K.ANIM) + 1) % 4); changed(true); }).setTooltip(tip("Watch buildings go up block by block"));
+        button("Done", x + 120, y + 197, 184, 20, this::onClose);
+        if (picking != null) picker(); else if (colors) colors(); else if (grid) grid(); else options();
         draw();
     }
     private int row; private boolean right;
@@ -59,12 +60,21 @@ public final class WandScreen extends CompatScreen {
                 toggle(K.V_SHOPS, "Shops"); toggle(K.V_FARMS, "Farms"); toggle(K.V_TREES, "Trees"); toggle(K.V_WALLS, "Walls"); toggle(K.V_MIX, "Mix styles"); toggle(K.V_PEOPLE, "Villagers"); toggleWide(K.REROLL, "New look each time"); break;
             case 1: case 2: case 3:
                 pick(m == 1 ? K.HOUSE : m == 2 ? K.SHOP : K.LANDMARK, "Type"); slide(K.SIZE, "Size", v -> Building.SIZES[v], false); slide(K.DETAIL, "Details", v -> Building.DETAILS[v], false); cycle(K.ROOF, "Roof", Building.ROOFS); slide(K.FLOORS, "Floors", v -> v == 0 ? "Auto" : "" + v, false);
-                cycle(K.FACING, "Front", new String[]{"To me", "North", "East", "South", "West"}); toggle(K.INTERIOR, "Furniture"); toggle(K.GARDEN, "Garden"); toggle(K.BLEND, "Fit ground"); full(); toggleWide(K.REROLL, "New look each time"); break;
+                cycle(K.FACING, "Front", new String[]{"To me", "North", "East", "South", "West"}); toggle(K.INTERIOR, "Furniture"); toggle(K.GARDEN, "Garden"); toggle(K.BLEND, "Fit ground"); full();
+                if (m == 3) toggleWide(K.REROLL, "New look each time");
+                else { toggle(K.REROLL, "Auto new look"); button("Grid: " + (s.on(K.GRID) ? "On" : "Off"), rx(), ry(), 91, 20, () -> { grid = true; changed(true); }).setTooltip(tip("Snap pieces together, join them and stack storeys")); half(); }
+                break;
             case 4: pick(K.P_MAT, "Material"); slide(K.P_WIDTH, "Width", null, true); slide(K.P_CURVE, "Curves", null, true); toggle(K.P_LAMPS, "Lamps"); toggle(K.P_SLABS, "Slabs on hills"); toggle(K.P_CHAIN, "Keep going"); start(); break;
             case 5: slide(K.R_WIDTH, "Width", null, true); slide(K.R_DEPTH, "Depth", null, true); slide(K.R_CURVE, "Curves", null, true); toggle(K.R_PLANTS, "Plants"); toggle(K.P_CHAIN, "Keep going"); start(); break;
             case 6: pick(K.T_OP, "Brush"); slide(K.T_RADIUS, "Radius", null, true); slide(K.T_POWER, "Strength", null, true); if (s.get(K.T_OP) == 10) pick(K.T_PAINT, "Paint"); break;
             default: pick(K.TREE, "Tree"); slide(K.TREE_SIZE, "Size", v -> Building.SIZES[v], true); slide(K.TREE_COUNT, "Amount", null, true); slide(K.TREE_SPREAD, "Spread", v -> v + " blocks", true); toggleWide(K.REROLL, "New look each time");
         }
+    }
+    /** Grid building: pieces that snap, join and stack. */
+    private void grid() {
+        row = 0; right = false; toggleWide(K.GRID, "Grid building"); slide(K.G_SIZE, "Piece size", v -> v + " blocks", true); slide(K.G_WIDTH, "Pieces wide", null, false); slide(K.G_DEPTH, "Deep", null, false); slide(K.FLOORS, "Floors", v -> v <= 1 ? "1" : "" + v, true);
+        button("Right-click: " + new String[]{"Add or stack", "Remove a piece", "Change the look"}[s.get(K.G_ACTION)], rx(), ry(), 184, 20, () -> { s.set(K.G_ACTION, (s.get(K.G_ACTION) + 1) % 3); changed(true); }).setTooltip(tip("Add: click the ground or a side to join a piece, or the top to stack a storey"));
+        button("Back", x + 120, y + 172, 184, 20, () -> { grid = false; changed(true); });
     }
     /** One button for each part of a building; the icon shows the current choice. */
     private void colors() {
@@ -132,7 +142,7 @@ public final class WandScreen extends CompatScreen {
         int[] px = ready; if (px != null) { ready = null; loading = false; Gfx.upload(px, RES, RES); }
         panel(g, x, y, W, H); slot(g, x + 8, y + 42, IMG, IMG); 
         g.fill(x + 9, y + 43, x + 8 + IMG - 1, y + 42 + IMG - 1, 0xFF8FB4DC); if (Gfx.hasImage()) g.image(x + 9, y + 43, IMG - 2, IMG - 2);
-        g.text(picking != null && picking.part != null ? picking.part.label : picking == null && colors ? "Colors and materials" : picking != null ? "Choose " + (picking == K.STYLE ? "a style" : picking == K.T_OP ? "a brush" : picking == K.TREE ? "a tree" : picking == K.P_MAT ? "a material" : picking == K.T_PAINT ? "a ground" : "a type") : Tool.MODES[s.get(K.MODE)], x + 121, y + 31, 0xFF404040, false);
+        g.text(picking != null && picking.part != null ? picking.part.label : picking == null && colors ? "Colors and materials" : picking == null && grid ? "Grid building" : picking != null ? "Choose " + (picking == K.STYLE ? "a style" : picking == K.T_OP ? "a brush" : picking == K.TREE ? "a tree" : picking == K.P_MAT ? "a material" : picking == K.T_PAINT ? "a ground" : "a type") : Tool.MODES[s.get(K.MODE)], x + 121, y + 31, 0xFF404040, false);
         g.text(loading ? "Drawing..." : "Preview", x + 9, y + 31, 0xFF404040, false);
     }
     @Override protected void front(Gfx g) { for (Object[] i : icons) g.item((String) i[0], (Integer) i[1], (Integer) i[2]); }
