@@ -311,7 +311,7 @@ public final class Building {
             switch (shape) {
                 case GAMBREL: step = i < Math.max(2, n / 3 + 1) ? 4 : (n > 5 ? 1 : 2); break;
                 case PAGODA: step = i < 1 ? 1 : i < 3 ? 1 : i < 5 ? 2 : 4; break;
-                case SPIRE: step = i == 0 ? 2 : 6; break;
+                case SPIRE: step = i < 2 ? 2 : i < 4 ? 4 : 6; break;
                 case GABLE: case SALTBOX: case HIP: if (flare && pitch > 0 && n > 2) { step = i == 0 ? 1 : i <= 1 + fo ? (i == 1 ? 1 : 2) : i < 4 + fo ? 2 : n > 7 ? 3 : 4; if (n > 10 && step > 2) step = 2; break; }
                     step = pitch == 0 ? 1 : pitch == 1 ? 2 : (i < 1 ? 2 : 4); if (n > 8 && step > 2) step = 2; if (n > 6 && shape == HIP && step > 2) step = 2; break;
                 default: step = pitch == 0 ? 1 : pitch == 1 ? 2 : (i < 1 ? 2 : 4); if (n > 8 && step > 2) step = 2; if (n > 6 && shape == HIP && step > 2) step = 2;
@@ -326,8 +326,9 @@ public final class Building {
         int dist; Dir f; int[] p = g.prof;
         boolean hip = g.roof == HIP || g.roof == PAGODA || g.roof == SPIRE;
         if (hip) {
-            dist = Math.min(Math.min(a0, a1), Math.min(b0, b1));
-            f = dist == b0 ? Dir.SOUTH : dist == b1 ? Dir.NORTH : dist == a0 ? Dir.EAST : Dir.WEST;
+            dist = Math.min(Math.min(a0, a1), Math.min(b0, b1)); int side = dist;
+            if (g.roof == SPIRE && dist > 1) { int c = Math.min(a0, a1) + Math.min(b0, b1); if (c < dist * 2 + 1 && (g.w() > 5)) dist--; } // cut corners, so the spire looks round
+            f = side == b0 ? Dir.SOUTH : side == b1 ? Dir.NORTH : side == a0 ? Dir.EAST : Dir.WEST;
         } else if (g.roof == SHED) { dist = g.axisX ? b0 : a0; f = g.axisX ? Dir.SOUTH : Dir.EAST; }
         else {
             int u = g.axisX ? b0 : a0, v = g.axisX ? b1 : a1;

@@ -13,7 +13,7 @@
 - **Millions of variations.** Footprint, roof, walls, windows, porch, chimney and furniture are generated from a seed, so builds are not picked from a list of templates.
 - **Details slider.** Five levels, from Simple to Lavish. Higher levels add pillars, framed windows, flower boxes, roof trim, weathered blocks, lanterns and fuller gardens.
 - **Your own colors.** Choose the walls, roof, frame, trim, door, windows, base and fabric from up to 34 materials each, or let them match the style.
-- **Grid building.** Snap pieces together like toy bricks. Touching pieces merge into one building: walls open up, roofs run into each other, and clicking the top adds a storey. Turn the grid off to place buildings freely.
+- **Grid building.** Snap pieces together like toy bricks. Touching pieces merge into one building: walls open up, roofs run into each other, and clicking the top adds a storey. Remove pieces the same way, and the ground goes back to how it was. Turn the grid off to place buildings freely.
 - **Building animation.** Watch blocks go up layer by layer, with the game's own sounds and particles. Four speeds, including off.
 - **Paths and rivers.** Click from point to point. Paths avoid buildings, climb hills and bridge water. Rivers carve their own bed and banks.
 - **Terrain brushes.** Raise, lower, smooth, flatten, hills, mountains, terraces, valleys, lakes, islands, ground painting and plant clearing.
