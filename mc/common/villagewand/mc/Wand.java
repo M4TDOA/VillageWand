@@ -31,6 +31,8 @@ public final class Wand {
     public static Item item;
     /** set by the client entry point */
     public static Runnable openMenu = () -> {};
+    /** ticks during which the outline stays hidden, so it does not cover what was just built */
+    public static int quiet;
 
     public static BlockHitResult look(Player p) {
         HitResult h = p.pick(REACH, 1f, false); return h instanceof BlockHitResult && h.getType() == HitResult.Type.BLOCK ? (BlockHitResult) h : null;
@@ -39,7 +41,7 @@ public final class Wand {
     public static boolean allowed(Player p) { return p.getAbilities().instabuild; }
 
     public static void use(Level level, Player player, ItemStack stack) {
-        if (Compat.client(level)) { if (player.isShiftKeyDown()) openMenu.run(); return; }
+        if (Compat.client(level)) { if (player.isShiftKeyDown()) openMenu.run(); else quiet = 50; return; }
         if (player.isShiftKeyDown() || !(player instanceof ServerPlayer)) return;
         if (!allowed(player)) { Compat.overlay(player, "The Village Wand only builds in Creative mode"); return; }
         BlockHitResult hit = look(player); if (hit == null) { Compat.overlay(player, "Aim at the ground. Sneak + right-click opens the menu"); return; }

@@ -38,8 +38,8 @@ final class Hook {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 100) return; MinecraftServer s = mc.getSingleplayerServer(); ServerLevel l = s.overworld();
             if (c == 100) { op(mc, "gamemode creative @a"); op(mc, "op @a"); op(mc, "gamerule doDaylightCycle false"); op(mc, "gamerule doMobSpawning false"); op(mc, "time set 2500"); op(mc, "weather clear"); hide(mc, true);
                 s.execute(() -> { try { WorldAdapter w = new WorldAdapter(l); Plan p = new Plan(w); for (int[] q : new int[][]{{105, -181}, {-210, -363}, {592, -215}, {593, 593}, {-109, 620}, {-959, -427}}) SPOTS.add(new int[]{q[0], p.ground(q[0], q[1], 90), q[1]}); } catch (Throwable t) { t.printStackTrace(); } ready = true; }); return; }
-            if (!ready) return; if (busy || Jobs.pending() > 0) return; if (wait-- > 0) { if (wait == 480 && scene >= 0) aim(mc); if (wait == 1 && scene >= 0) shot(mc, 100 + scene); if (wait > 0) return; }
-            scene++; if (scene >= Math.min(SCENES.length, SPOTS.size())) { log("CLIENT DONE"); mc.stop(); return; } int[] v = SCENES[scene], at = SPOTS.get(scene); wait = 500; busy = true;
+            if (!ready) return; if (busy || Jobs.pending() > 0) return; if (wait-- > 0) { if (wait == 680 && scene >= 0) aim(mc); if (wait == 1 && scene >= 0) shot(mc, 100 + scene); if (wait > 0) return; }
+            scene++; if (scene >= Math.min(SCENES.length, SPOTS.size())) { log("CLIENT DONE"); mc.stop(); return; } int[] v = SCENES[scene], at = SPOTS.get(scene); wait = 700; busy = true;
             aim(mc);
             s.execute(() -> { Settings q = new Settings(); q.set(K.MODE, v[0]); q.set(K.STYLE, v[1]); q.set(K.V_RADIUS, v[2]); q.set(K.SEED, v[3]); q.set(K.V_WALLS, v[4]); q.set(K.V_DENSITY, 4); q.set(K.DETAIL, 3); Plan p = new Plan(new WorldAdapter(l)); Tool.use(p, q, at[0], at[1], at[2], Dir.SOUTH); Jobs.submit(ME, l, p); log(p.message + " at " + at[1]); busy = false; });
         }
@@ -54,7 +54,7 @@ final class Hook {
             op(mc, String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.2f %.2f", px, y + h, pz, yaw, pitch));
         }
         static void act(net.minecraft.client.Minecraft mc, int x, int z, int up, net.minecraft.core.Direction side, int... kv) {
-            MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> { try { net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0); ServerLevel l = s.overworld(); Jobs.flush(); Settings q = new Settings(); q.set(K.REROLL, 0); q.set(K.DETAIL, 3); for (int i = 0; i < kv.length; i += 2) q.set(K.values()[kv[i]], kv[i + 1]);
+            Wand.quiet = 400; MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> { try { net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0); ServerLevel l = s.overworld(); Jobs.flush(); Settings q = new Settings(); q.set(K.REROLL, 0); q.set(K.DETAIL, 3); for (int i = 0; i < kv.length; i += 2) q.set(K.values()[kv[i]], kv[i + 1]);
                 Compat.setCfg(Wand.held(p), q.toString()); WorldAdapter w = new WorldAdapter(l); int y = GY + 45; while (y > GY - 20 && w.id(x, y, z).equals("air")) y--; if (up == 0) y = new Plan(w).ground(x, z, GY); Wand.run(p, l, Wand.held(p), new BlockPos(x, y, z), side); } catch (Throwable t) { t.printStackTrace(); } });
         }
         static int k(K v) { return v.ordinal(); }
@@ -63,8 +63,8 @@ final class Hook {
         static void video() {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 100) return; MinecraftServer s = mc.getSingleplayerServer(); net.minecraft.core.Direction UP = net.minecraft.core.Direction.UP;
             if (c == 100) { op(mc, "gamemode creative @a"); op(mc, "op @a"); op(mc, "gamerule doDaylightCycle false"); op(mc, "gamerule doMobSpawning false"); op(mc, "kill @e[type=!player]"); op(mc, "time set 2500"); op(mc, "weather clear"); op(mc, "tp @a " + X + " 130 " + Z); Compat.command("villagewand give"); }
-            if (c < 100 + 500) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); if (c == 400) s.execute(() -> { GY = new Plan(new WorldAdapter(s.overworld())).ground(X, Z, 100); go = true; }); if (c == 480) cam(mc, X, GY + 3, Z + 6, 26, 12, 235); return; }
-            if (!go) return; if (c == 600) { op(mc, "tick rate 5"); return; } if (c < 640) return; f++;
+            if (c < 100 + 900) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); if (c == 400) s.execute(() -> { GY = new Plan(new WorldAdapter(s.overworld())).ground(X, Z, 100); go = true; }); if (c == 480) cam(mc, X - 75, GY + 4, Z, 46, 27, 250); if (c == 700) cam(mc, X + 45, GY + 4, Z + 6, 34, 18, 340); if (c == 850) cam(mc, X, GY + 3, Z + 6, 26, 12, 235); return; }
+            if (!go) return; if (c == 1000) { op(mc, "tick rate 3"); return; } if (c < 1020) return; f++;
             mc.player.getAbilities().flying = true; int M = k(K.MODE), S = k(K.STYLE), SD = k(K.SEED), G = k(K.GRID), GS = k(K.G_SIZE), FL = k(K.FLOORS), GW = k(K.G_WIDTH), GD = k(K.G_DEPTH), AN = k(K.ANIM), GA = k(K.G_ACTION);
             // 1. menu
             if (f == 0) menu(1, 5, 41, 0); if (f == 22) menu(1, 5, 57, 0); if (f == 40) menu(1, 7, 57, 0); if (f == 58) menu(1, 8, 12, 0); if (f == 76) menu(1, 5, 57, 3); if (f == 104) menu(1, 5, 57, 0); if (f == 118) Compat.setScreen(null);

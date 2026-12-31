@@ -25,6 +25,7 @@ public final class Ghost {
 
     public static void tick() {
         Hook.client(); Minecraft mc = Minecraft.getInstance(); LocalPlayer p = mc.player; if (p == null || mc.level == null || ++time % 5 != 0) return;
+        if (Wand.quiet > 0) { Wand.quiet -= 5; return; }
         ItemStack st = Wand.held(p); if (st.isEmpty() || !Wand.allowed(p)) return; BlockHitResult hit = Wand.look(p); if (hit == null) return;
         Settings s = Settings.parse(Compat.getCfg(st)); int m = s.get(K.MODE); BlockPos at = hit.getBlockPos(); Level l = mc.level; double y = at.getY() + 1.15;
         if (Tool.onGrid(s)) { // the grid cells the next piece will fill
