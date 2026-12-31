@@ -10,10 +10,5 @@ export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :9 -screen 0 1920x1080x24 +exten
 [ "$T" = neoforge-26.4.1 ] && export SDL_VIDEO_FORCE_EGL=1 EGL_PLATFORM=x11
 timeout 480 gradle -p builds/$T runClient -PselfTest=client --stacktrace > "$O/client.log" 2>&1 & G=$!
 (sleep 200; xwd -root -display :9 2>/dev/null | convert xwd:- "$O/root.png") & wait $G; cp $R/screenshots/shot*.png "$O/" 2>/dev/null; cp -r $R/crash-reports "$O/" 2>/dev/null
-if [ "$T" = fabric-1.21.1 ]; then # pictures for the store pages
-  cp $R/options.txt /tmp/o; rm -rf $R/saves/world $R/world $R/screenshots; printf 'level-type=minecraft\\:single_biome_surface\nlevel-seed=2026\n' >> $R/server.properties
-  (timeout 120 gradle -p builds/$T runServer > /dev/null 2>&1); mv $R/world $R/saves/world; sed -i 's/renderDistance:10/renderDistance:12/' $R/options.txt
-  timeout 1200 gradle -p builds/$T runClient -PselfTest=gallery > "$O/gallery.log" 2>&1; grep SELFTEST "$O/gallery.log" | cut -c1-200; mkdir -p "$O/gallery"; cp $R/screenshots/shot*.png "$O/gallery/"; tail -c 40000 "$O/gallery.log" > "$O/c"; mv "$O/c" "$O/gallery.log"
-fi
 grep SELFTEST "$O/client.log" | cut -c1-400 | tee -a "$O/result.txt"; tail -c 60000 "$O/client.log" > "$O/c"; mv "$O/c" "$O/client.log"; tail -c 60000 "$O/server.log" > "$O/c"; mv "$O/c" "$O/server.log"
 grep -q 'SERVER PASS' "$O/result.txt" && grep -q 'CLIENT DONE' "$O/result.txt"

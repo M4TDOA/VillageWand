@@ -59,7 +59,7 @@ final class Interior {
             List<int[]> wallCells = new ArrayList<>(), all = new ArrayList<>();
             for (int i = 1; i < Building.SPAN - 1; i++) for (int j = 1; j < Building.SPAN - 1; j++) if (in[i][j][l]) {
                 int x = i - Building.OFF, z = j - Building.OFF; all.add(new int[]{x, z});
-                if (l == 0 && Math.abs(x - b.doorX) <= 1 && z - b.doorZ <= 2 && z > b.doorZ) continue;
+                if (l == 0 && Math.abs(x - b.doorX) <= 1 && z - b.innerZ <= 2 && z > b.innerZ) continue;
                 for (Dir d : new Dir[]{Dir.SOUTH, Dir.WEST, Dir.EAST, Dir.NORTH}) if (!in[i + d.dx][j + d.dz][l] && in[i - d.dx][j - d.dz][l]) { wallCells.add(new int[]{x, z, d.ordinal()}); break; }
             }
             if (all.isEmpty()) continue;
@@ -69,7 +69,7 @@ final class Interior {
             int beds = !sleep ? 0 : Math.min(1 + all.size() / 22, 4);
             for (int[] c : wallCells) {
                 if (beds <= 0) break; Dir w = Dir.ALL[c[2]], in1 = w.opposite(); int fx = c[0] + in1.dx, fz = c[1] + in1.dz;
-                if (!b.free(c[0], y, c[1]) || !b.free(fx, y, fz) || !in[fx + Building.OFF][fz + Building.OFF][l] || l == 0 && Math.abs(fx - b.doorX) <= 1 && fz - b.doorZ <= 2) continue;
+                if (!b.free(c[0], y, c[1]) || !b.free(fx, y, fz) || !in[fx + Building.OFF][fz + Building.OFF][l] || l == 0 && Math.abs(fx - b.doorX) <= 1 && fz - b.innerZ <= 2) continue;
                 b.set(c[0], y, c[1], col + "_bed[facing=" + w.id() + ",part=head]"); b.set(fx, y, fz, col + "_bed[facing=" + w.id() + ",part=foot]"); beds--; b.beds++;
             }
             String[] items = l == 0 ? work(kind) : BED; int k = 0, max = Math.max(detail == 0 ? 3 : items.length, (int) (wallCells.size() * (kind == Kind.LIBRARY || kind == Kind.WAREHOUSE ? .8 : .2 + detail * .13)));
@@ -93,7 +93,7 @@ final class Interior {
             if (kind == Kind.CHURCH && l == 0) {
                 String f = fence; 
                 for (int z = bb[1] + 4; z <= bb[3] - 4; z += 2) for (int x = bb[0]; x <= bb[2]; x++) if (in[x + Building.OFF][z + Building.OFF][l] && Math.abs(x - b.doorX) > 1 && b.free(x, y, z)) b.set(x, y, z, trim + "_stairs[facing=north]");
-                for (int z = b.doorZ + 1; z <= bb[3] - 2; z++) if (in[b.doorX + Building.OFF][z + Building.OFF][l] && b.free(b.doorX, y, z)) b.set(b.doorX, y, z, col + "_carpet");
+                for (int z = b.innerZ + 1; z <= bb[3] - 2; z++) if (in[b.doorX + Building.OFF][z + Building.OFF][l] && b.free(b.doorX, y, z)) b.set(b.doorX, y, z, col + "_carpet");
                 for (int i = -1; i <= 1; i++) if (in[b.doorX + i + Building.OFF][bb[3] - 1 + Building.OFF][l]) { b.set(b.doorX + i, y, bb[3] - 1, i == 0 ? "lectern[facing=north]" : "chiseled_stone_bricks"); if (i != 0) b.set(b.doorX + i, y + 1, bb[3] - 1, "candle[candles=3,lit=true]"); }
                 b.setIfEmpty(b.doorX + 2, y, bb[3] - 1, "brewing_stand");
                 // open nave: remove the upper floor

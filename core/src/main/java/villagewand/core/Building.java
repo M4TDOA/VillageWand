@@ -38,6 +38,8 @@ public final class Building {
     private final Blueprint b = new Blueprint();
     private final List<Wing> wings = new ArrayList<>();
     private String base, wall, infill, post, post2, floor, roof, trim, fence, door, pane, chimney, flower;
+    /** 1 when the frame stands one block in front of the walls */
+    private int fo; private int doorX0, doorZ0; private String frameWood;
     private int patLow, patHigh, jetty, maxF, winW, winH, winGap, winStyle;
     private boolean shutters, sills;
     private final int doorTop = 2;
@@ -49,8 +51,12 @@ public final class Building {
     public static Blueprint generate(Opt o) { return new Building(o).run(); }
 
     private Blueprint run() {
-        base = r.pick(st.base); wall = r.pick(st.wall); infill = r.pick(st.infill); post = r.pick(st.post); post2 = r.pick(st.post);
-        floor = r.pick(st.floor); roof = r.pick(st.roof); trim = r.pick(st.trim); fence = r.pick(st.fence); door = r.pick(st.door);
+        // draw several palettes and keep the one whose parts stand apart from each other
+        double bestScore = -1e9; for (int i = 0; i < 7; i++) {
+            String a = r.pick(st.base), w = r.pick(st.wall), n = r.pick(st.infill), p = r.pick(st.post), f = r.pick(st.roof), t = r.pick(st.trim); double sc = palette(a, w, n, p, f, t) + r.d() * 26;
+            if (sc > bestScore) { bestScore = sc; base = a; wall = w; infill = n; post = p; roof = f; trim = t; }
+        }
+        post2 = post; floor = r.pick(st.floor); fence = r.pick(st.fence); door = r.pick(st.door);
         pane = r.pick(st.pane); chimney = r.pick(st.chimney); flower = r.pick(st.flowers.split(","));
         patLow = Style.weighted(r, st.walls); patHigh = r.chance(.55) ? patLow : Style.weighted(r, st.walls);
         winW = r.chance(.25) ? 2 : 1; winH = r.chance(.6) ? 2 : 1; winGap = r.in(1, 3); winStyle = r.i(4);
@@ -71,19 +77,33 @@ public final class Building {
             case GATE: Props.gate(b, st, r, base, wall, post, trim, fence, roof, o.size); return b;
             default:
         }
+        fo = o.detail >= 1 && !st.name.equals("Modern") && (o.detail >= 2 || r.chance(.5)) ? 1 : 0;
+        frameWood = post.endsWith("_log") || post.endsWith("_stem") && !post.startsWith("mushroom") ? post.replace("stripped_", "").replace("_log", "").replace("_stem", "") : trim;
         layout();
         walls();
         List<int[]> roofCells = roofs();
         gableFill(roofCells);
         openings();
+        doorX0 = b.doorX; doorZ0 = b.doorZ; b.innerZ = b.doorZ;
+        if (fo > 0) relief();
         if (o.kind != Kind.CHURCH && !st.name.equals("Modern") && o.kind != Kind.BARN && o.kind != Kind.STABLE && o.kind != Kind.WAREHOUSE) chimneys();
         if (o.detail > 0 || o.kind.group == 1) porch();
+        if (fo > 0 && b.doorZ == doorZ0) b.doorZ -= 1;
         if (o.interior) Interior.furnish(b, st, r, o.kind, o.size, mask0(), maxF, floor, post, trim, fence, st.colors, det());
         climb();
         special();
         if (o.detail > 2) lavish();
+        if (o.detail > 0 && !st.name.equals("Modern")) weather();
         if (o.garden) garden();
         return b;
+    }
+
+    private static double light(String id) { int c = Raster.color(id, 0, 0); return (c >> 16 & 255) * .3 + (c >> 8 & 255) * .59 + (c & 255) * .11; }
+    private static double apart(double a, double b, double want) { return -Math.max(0, want - Math.abs(a - b)); }
+    /** Higher when frame, walls, roof and trim read as separate parts. */
+    private static double palette(String base, String wall, String infill, String post, String roof, String trim) {
+        double w = light(Style.mix(wall, 0, 0, 0)), n = light(Style.mix(infill, 0, 0, 0)), p = light(post), f = light(Style.full(roof)), t = light(Style.full(trim)), b = light(Style.mix(base, 0, 0, 0));
+        return apart(n, p, 60) + apart(w, p, 45) * .8 + apart(f, n, 45) + apart(f, t, 28) + apart(b, w, 18) * .5 - Math.max(0, Math.abs(p - t) - 70) * .3;
     }
 
     static String stairFamily(String full, String fallback) {
@@ -114,7 +134,7 @@ public final class Building {
             int up = 0; for (int[] d : cs) if (d != c && touch(c, d)) up = Math.max(up, d[4]);
             int w = c[2] - c[0] + 1, d = c[3] - c[1] + 1, rs = shape; boolean tower = w == d && w <= 9 && c[4] > up && c[4] > 1 && cs.size() > 1; long q = (h ^ c[0] * 7349L ^ c[1] * 9151L) >>> 7;
             if (o.roof == 0 && tower && shape != FLAT) rs = new int[]{SPIRE, HIP, shape == PAGODA ? PAGODA : SPIRE, shape}[(int) (q & 3)];
-            if (rs == SHED && cs.size() > 1) rs = GABLE;
+            if (rs == SHED && cs.size() > 1) rs = GABLE; if (rs == SPIRE && Math.min(w, d) > 9 && o.roof == 0) rs = GABLE;
             Wing g = wing(c[0], c[1], w, d, c[4], rs); if (w == d) g.axisX = (q & 4) != 0;
             // run the ridge into the longest neighbour of the same height so the roofs meet in a valley
             if (rs == GABLE || rs == GAMBREL || rs == SALTBOX || rs == HIP || rs == PAGODA) {
@@ -153,6 +173,9 @@ public final class Building {
             case TOWNHALL: w = Math.max(11, w + 2); d = Math.max(8, d); f = Math.max(2, f); break;
             default: if (o.kind.group == 1 && f == 1 && s > 0 && r.chance(.6)) f = 2;
         }
+        if (main == SPIRE && Math.min(w, d) > 7 && o.roof == 0) main = st.roofs[PAGODA] > 2 ? PAGODA : r.chance(.75) ? GABLE : HIP;
+        if (o.kind == Kind.TOWNHOUSE) { f = Math.min(f, 2 + (s > 2 ? 1 : 0)); w = Math.max(6, w); }
+        if (o.kind == Kind.TOWERHOUSE && o.roof == 0 && main == FLAT && !st.name.matches("Desert|Castle|Modern|Mediterranean|Savanna")) main = HIP;
         if (o.floors > 0 && o.kind != Kind.CHURCH && o.kind != Kind.BARN) f = o.floors;
         if (w > 5 && w % 2 == 0 && r.chance(.5)) w++;
         Wing m = wing(0, 0, w, d, f, main);
@@ -199,10 +222,12 @@ public final class Building {
         }
     }
 
+    /** while the roof is made, wings already reach over the overhanging upper floors */
+    private boolean shifted;
     private boolean in(int x, int z, int level) {
         for (Wing g : wings) if (g.floors > level && !g.dormer) {
-            if (g.has(x, z)) return true;
-            if (jetty > 0 && level > 0 && x >= g.x0 && x <= g.x1 && z >= g.z0 - 1 && z <= g.z1) return true;
+            int z0 = g.z0 + (shifted ? 1 : 0) - (jetty > 0 && level > 0 ? 1 : 0);
+            if (x >= g.x0 && x <= g.x1 && z >= z0 && z <= g.z1) return true;
         }
         return false;
     }
@@ -239,7 +264,7 @@ public final class Building {
         switch (pat) {
             case 1: return yy <= (l == 0 ? (o.seed & 1) == 0 ? 3 : 1 : 0) ? Style.mix(base, x, y, z) : Style.mix(wall, x, y, z);
             case 2: return Style.mix(infill, x, y, z);
-            case 3: return Style.pillar(post) ? log(post, dir == null || dir.dx == 0 ? "x" : "z") : Style.mix(wall, x, y, z);
+            case 3: return fo == 0 && Style.pillar(post) ? log(post, dir == null || dir.dx == 0 ? "x" : "z") : Style.mix(wall, x, y, z);
             case 4: return (y & 1) == 0 ? Style.mix(infill, x, y, z) : Style.mix(wall, x, y, z);
             case 5: return yy == 1 && l == 0 ? Style.mix(base, x, y, z) : Style.mix(wall, x, y, z);
             default: return Style.mix(wall, x, y, z);
@@ -255,16 +280,16 @@ public final class Building {
             boolean topStorey = !in(x, z, l + 1);
             if (edge(x, z, l)) {
                 boolean c = corner(x, z, l); Dir d = out(x, z, l); String ax = d == null || d.dx == 0 ? "x" : "z";
-                boolean stud = pat == 2 && d != null && Math.floorMod(d.dx == 0 ? x - e[0] : z - e[1], beamEvery) == 0;
-                boolean posts = pat != 0 && pat != 4 && c || pat == 5 && d != null && Math.floorMod(d.dx == 0 ? x - e[0] : z - e[1], beamEvery + 1) == 0;
+                boolean clean = fo > 0; boolean stud = !clean && pat == 2 && d != null && Math.floorMod(d.dx == 0 ? x - e[0] : z - e[1], beamEvery) == 0;
+                boolean posts = !clean && (pat != 0 && pat != 4 && c || pat == 5 && d != null && Math.floorMod(d.dx == 0 ? x - e[0] : z - e[1], beamEvery + 1) == 0);
                 for (int y = y0 + 1; y <= y0 + H; y++) {
                     String s = wallBlock(pat, x, y, z, l, d);
                     if (posts || stud && y < y0 + H) s = log(post, "y");
-                    if (y == y0 + H && (pat == 2 || beams && pat != 0) && !posts) s = log(pat == 2 ? post : post2, ax);
+                    if (!clean && y == y0 + H && (pat == 2 || beams && pat != 0) && !posts) s = log(pat == 2 ? post : post2, ax);
                     b.set(x, y, z, s);
                 }
                 if (l == 0) b.set(x, 0, z, Style.mix(base, x, 0, z));
-                else if (b.free(x, y0, z)) b.set(x, y0, z, c ? log(post, "y") : log(post, ax));
+                else if (b.free(x, y0, z)) b.set(x, y0, z, clean ? wallBlock(pat, x, y0, z, l, d) : c ? log(post, "y") : log(post, ax));
             } else {
                 if (l == 0) b.set(x, 0, z, Style.mix(floor, x, 0, z));
                 for (int y = y0 + 1; y < y0 + H; y++) b.set(x, y, z, "air");
@@ -276,6 +301,8 @@ public final class Building {
     }
 
     // ---------------------------------------------------------------- roofs
+    /** eaves that sweep outwards, then climb steeply */
+    private boolean flare;
     /** heights in half blocks for each step away from the eave */
     private int[] profile(int shape, int pitch, int n) {
         int[] p = new int[n + 2]; int h = 0;
@@ -285,6 +312,8 @@ public final class Building {
                 case GAMBREL: step = i < Math.max(2, n / 3 + 1) ? 4 : (n > 5 ? 1 : 2); break;
                 case PAGODA: step = i < 1 ? 1 : i < 3 ? 1 : i < 5 ? 2 : 4; break;
                 case SPIRE: step = i == 0 ? 2 : 6; break;
+                case GABLE: case SALTBOX: case HIP: if (flare && pitch > 0 && n > 2) { step = i == 0 ? 1 : i <= 1 + fo ? (i == 1 ? 1 : 2) : i < 4 + fo ? 2 : n > 7 ? 3 : 4; if (n > 10 && step > 2) step = 2; break; }
+                    step = pitch == 0 ? 1 : pitch == 1 ? 2 : (i < 1 ? 2 : 4); if (n > 8 && step > 2) step = 2; if (n > 6 && shape == HIP && step > 2) step = 2; break;
                 default: step = pitch == 0 ? 1 : pitch == 1 ? 2 : (i < 1 ? 2 : 4); if (n > 8 && step > 2) step = 2; if (n > 6 && shape == HIP && step > 2) step = 2;
             }
             h += step; p[i] = h;
@@ -314,30 +343,46 @@ public final class Building {
         return p[dist];
     }
 
+    static double hash(int x, int z, long seed) { long h = seed + x * 0x9E3779B97F4A7C15L + z * 0xC2B2AE3D27D4EB4FL; h = (h ^ h >>> 30) * 0xBF58476D1CE4E5B9L; h = (h ^ h >>> 27) * 0x94D049BB133111EBL; return ((h ^ h >>> 31) >>> 12 & 0xFFFF) / 65535.0; }
+    /** rows from the lowest edge of a wing's roof */
+    private static int eave(Wing g, int x, int z) {
+        int a = Math.min(x - (g.x0 - g.o), g.x1 + g.o - x), c = Math.min(z - (g.z0 - g.o), g.z1 + g.o - z); boolean hip = g.roof == HIP || g.roof == PAGODA || g.roof == SPIRE; return hip ? Math.min(a, c) : g.axisX ? c : a;
+    }
+    /** A slightly darker or older relative of a roof material for the lower rows. */
+    static String shade(String f) {
+        switch (f) {
+            case "oak": return "spruce"; case "spruce": return "dark_oak"; case "dark_oak": return "spruce"; case "birch": return "oak"; case "acacia": return "brick"; case "jungle": return "spruce"; case "mangrove": return "crimson"; case "cherry": return "birch"; case "bamboo": return "bamboo_mosaic"; case "bamboo_mosaic": return "jungle"; case "pale_oak": return "birch";
+            case "stone_brick": return "cobblestone"; case "cobblestone": return "mossy_cobblestone"; case "mossy_cobblestone": return "cobblestone"; case "deepslate_tile": return "deepslate_brick"; case "deepslate_brick": return "cobbled_deepslate"; case "cobbled_deepslate": return "deepslate_brick"; case "brick": return "granite"; case "granite": return "brick"; case "mud_brick": return "granite";
+            case "blackstone": return "polished_blackstone_brick"; case "polished_blackstone_brick": return "blackstone"; case "nether_brick": return "blackstone"; case "red_nether_brick": return "nether_brick"; case "crimson": return "nether_brick"; case "warped": return "dark_prismarine"; case "dark_prismarine": return "warped"; case "prismarine": return "dark_prismarine"; case "sandstone": return "smooth_sandstone"; case "smooth_sandstone": return "sandstone";
+            case "waxed_cut_copper": return "waxed_exposed_cut_copper"; case "waxed_exposed_cut_copper": return "waxed_weathered_cut_copper"; case "waxed_weathered_cut_copper": return "waxed_oxidized_cut_copper"; case "waxed_oxidized_cut_copper": return "waxed_weathered_cut_copper"; case "tuff_brick": return "cobbled_deepslate"; default: return f;
+        }
+    }
+
     private List<int[]> roofs() {
-        int pitch = Style.weighted(r, st.pitch);
+        int pitch = Style.weighted(r, st.pitch); flare = r.chance(st.name.matches("Medieval|Nordic|Elven|Gothic|Taiga|Snowy|Pale garden|Swamp|Jungle") ? .65 : st.name.matches("Plains|Steampunk|Nether|Castle") ? .4 : 0);
         Wing m = wings.get(0);
         for (Wing g : wings) {
-            g.yb = g.floors * H; g.o = g.roof == FLAT ? 0 : g.roof == PAGODA ? 2 : st.overhang;
-            if (jetty > 0) g.z0 -= 1;
+            g.yb = g.floors * H; g.o = g.roof == FLAT ? 0 : g.roof == PAGODA ? 2 + fo : st.overhang + fo;
+            if (jetty > 0) { g.z0 -= 1; }
             int n = (g.roof == SHED ? (g.axisX ? g.d() : g.w()) : Math.min(g.w(), g.d()) / 2 + 1) + 2 * g.o;
             if (g.roof == SHED || g.roof == SALTBOX) n = Math.max(g.w(), g.d()) + 2 * g.o;
             g.prof = g.roof == SALTBOX ? profile(GABLE, Math.max(1, pitch), 4) : g.roof == SHED ? profile(SHED, 0, n) : profile(g.roof, pitch, (g.axisX ? g.d() : g.w()) / 2);
             if (g.roof == SALTBOX) { g.prof = java.util.Arrays.copyOf(g.prof, n + 2); for (int i = 6; i < g.prof.length; i++) g.prof[i] = g.prof[i - 1] + 2; g.prof2 = profile(SHED, 0, n); }
             else g.prof = extend(g.prof, n + 2);
         }
+        shifted = jetty > 0;
         // dormers on the main roof
         if ((m.roof == GABLE || m.roof == GAMBREL) && m.axisX && pitch >= 1 && m.d() >= 7 && m.w() >= 7 && r.d() < new double[]{0, .3, .6, .85, 1}[det()] && o.kind != Kind.BARN) {
-            int n = m.w() >= 13 ? 2 : 1; if (m.w() >= 17) n = 3;
+            int n = m.w() >= 14 ? 2 : 1; if (m.w() >= 21) n = 3;
             for (int i = 0; i < n; i++) {
-                int cx = m.x0 + (int) Math.round((i + 1.0) * (m.w() - 1) / (n + 1)); Wing g = new Wing();
-                g.dormer = true; g.x0 = cx - 1; g.x1 = cx + 1; g.z0 = m.z0 + 1; g.z1 = m.z0 + m.d() / 2; g.roof = GABLE; g.axisX = false; g.o = 1; g.yb = m.yb + 3; g.floors = m.floors;
+                int cx = m.x0 + (int) Math.round((i + 1.0) * (m.w() - 1) / (n + 1)), hw = m.w() / n >= 9 && r.chance(.5) ? 2 : 1; Wing g = new Wing();
+                g.dormer = true; g.x0 = cx - hw; g.x1 = cx + hw; g.z0 = m.z0; g.z1 = m.z0 + m.d() / 2; g.roof = GABLE; g.axisX = false; g.o = Math.min(m.o, 2); g.yb = m.yb + (hw == 1 ? 2 : 1); g.floors = m.floors;
                 g.prof = extend(profile(GABLE, 1, 3), 12); wings.add(g);
             }
         }
         int[] e = ext(); List<int[]> cells = new ArrayList<>();
         Dir[] f = new Dir[1]; int[] bl = new int[1];
-        boolean twoTone = r.chance(.3); String roof2 = r.pick(st.roof); boolean verge = r.chance(.5) || o.detail > 2;
+        boolean twoTone = r.chance(.75); String roof2 = shade(roof); boolean verge = r.chance(.5) || o.detail > 2;
         for (int x = e[0] - 3; x <= e[2] + 3; x++) for (int z = e[1] - 3; z <= e[3] + 3; z++) {
             int best = -1, by = 0, bb = 0; Dir bf = null; Wing bw = null;
             for (Wing g : wings) {
@@ -351,9 +396,11 @@ public final class Building {
             if (bw == null) { if (tp > 0) flat(x, z, tp); continue; }
             int yTop = (best - 1) / 2, yLow = Math.max(bb / 2, by); if (yLow > yTop) yLow = yTop;
             if (yTop <= tp && tp > 0) { flat(x, z, tp); continue; }
-            String fam = twoTone && (x + z * 3) % 7 == 0 && !Style.wood(roof) ? roof2 : roof;
-            boolean edgeV = verge && !bw.dormer && (bw.axisX ? x == bw.x0 - bw.o || x == bw.x1 + bw.o : z == bw.z0 - bw.o || z == bw.z1 + bw.o) && bw.roof != HIP && bw.roof != PAGODA && bw.roof != SPIRE;
-            if (edgeV) fam = trim;
+            int row = eave(bw, x, z); double rnd = hash(x, z, o.seed);
+            String fam = twoTone && !bw.dormer && rnd < (row <= 0 ? 1 : row == 1 ? .55 : row == 2 ? .22 : row == 3 ? .08 : 0) ? roof2 : roof;
+            boolean edgeV = verge && (bw.axisX ? x == bw.x0 - bw.o || x == bw.x1 + bw.o : z == bw.z0 - bw.o || z == bw.z1 + bw.o && !bw.dormer) && bw.roof != HIP && bw.roof != PAGODA && bw.roof != SPIRE;
+            boolean ridge = !bw.dormer && (best & 1) == 1 && best - bb == 1 && row > 1 && (bw.roof == GABLE || bw.roof == GAMBREL) && (bw.axisX ? z - bw.z0 == bw.z1 - z : x - bw.x0 == bw.x1 - x);
+            if (edgeV || ridge && o.detail > 1) fam = trim;
             // fill only the skin, not the attic
             for (int y = yLow; y < yTop; y++) if (y > tp) b.set(x, y, z, Style.full(fam));
             String t;
@@ -361,7 +408,9 @@ public final class Building {
             else if (best - bb == 1) t = fam + "_slab[type=top]";
             else t = fam + "_stairs[facing=" + bf.id() + "]";
             if (yTop > tp) b.set(x, yTop, z, t);
-            if (st.snow && (best & 1) == 0 && best - bb == 1) b.setIfNone(x, yTop + 1, z, "snow");
+            // a thick, contrasting edge on the gables
+            if (edgeV && o.detail > 1 && row > 0 && yLow == yTop && yTop - 1 > tp && t.contains("stairs")) b.setIfNone(x, yTop - 1, z, trim + "_stairs[facing=" + bf.opposite().id() + ",half=top]");
+            if (edgeV && ridge && o.detail > 2) b.setIfNone(x, yTop - 1, z, fence + "_fence");
             for (int y = Math.max(tp, by) + 1; y < yLow; y++) b.setIfNone(x, y, z, "air");
             cells.add(new int[]{x, z, yLow, tp, bw.dormer ? 1 : 0});
             // turned-up pagoda corners
@@ -414,14 +463,7 @@ public final class Building {
             }
         }
         // dormer faces
-        for (Wing g : wings) if (g.dormer) for (int x = g.x0; x <= g.x1; x++) for (int z = g.z0; z <= g.z1; z++) {
-            boolean face = z == g.z0; if (!face && x != g.x0 && x != g.x1) continue;
-            for (int y = g.yb - 2; y <= g.yb + 2; y++) {
-                boolean covered = false; for (int k = y + 1; k < y + 5; k++) if (!b.free(x, k, z)) covered = true;
-                if (!covered || !b.free(x, y, z)) continue;
-                b.set(x, y, z, face && x == g.x0 + 1 && y <= g.yb ? paneBlock(false) : face ? log(post, "y") : Style.mix(infill, x, y, z));
-            }
-        }
+        for (Wing g : wings) if (g.dormer) { int wy = g.yb + (g.x1 - g.x0 > 2 ? 1 : 0), cx = (g.x0 + g.x1) / 2; for (int y = wy; y <= wy + 1; y++) if (done.contains(Plan.key(cx, y, g.z0)) && done.contains(Plan.key(cx, y + 1, g.z0))) b.set(cx, y, g.z0, paneBlock(false)); }
         // attic windows: centre of each filled gable
         for (Wing g : wings) if (!g.dormer && (g.roof == GABLE || g.roof == GAMBREL)) {
             int cx = (g.x0 + g.x1) / 2, cz = (g.z0 + g.z1) / 2;
@@ -439,6 +481,7 @@ public final class Building {
         int bx = 0, bz = 0; double best = 1e9; double cx = wings.get(0).x0 + (wings.get(0).w() - 1) / 2.0; int side = r.in(-1, 1) * r.i(3);
         boolean sym = o.kind.group == 2 || r.chance(.6); if (!sym) cx += side;
         if (jetty > 0) for (Wing g : wings) if (!g.dormer) g.z0 += 1;
+        shifted = false;
         for (int x = e[0]; x <= e[2]; x++) for (int z = e[1]; z <= e[3]; z++) {
             if (!in(x, z, 0) || in(x, z - 1, 0) || corner(x, z, 0) || out(x, z, 0) != Dir.NORTH || !in(x, z + 1, 0) || edge(x, z + 1, 0)) continue;
             boolean clear = true; for (int k = z - 1; k >= e[1] - 1; k--) if (in(x, k, 0)) clear = false;
@@ -474,9 +517,9 @@ public final class Building {
                 b.set(bx + i, 1, bz, door + "_door[facing=south,half=lower,hinge=" + h + "]"); b.set(bx + i, 2, bz, door + "_door[facing=south,half=upper,hinge=" + h + "]");
                 b.set(bx + i, 3, bz, r.chance(.3) && winH > 1 ? paneBlock(false) : log(post, "x"));
             }
-            for (int s : new int[]{bx - 1, bx + (dbl ? 2 : 1)}) if (patLow != 0) for (int y = 1; y <= 3; y++) if (in(s, bz, 0) && !corner(s, bz, 0)) b.set(s, y, bz, log(post, "y"));
+            for (int s : new int[]{bx - 1, bx + (dbl ? 2 : 1)}) if (patLow != 0 && fo == 0) for (int y = 1; y <= 3; y++) if (in(s, bz, 0) && !corner(s, bz, 0)) b.set(s, y, bz, log(post, "y"));
             int lx = r.chance(.5) ? bx - 1 : bx + (dbl ? 2 : 1);
-            if (!st.light.equals("sea_lantern")) b.setIfNone(lx, 2, bz - 1, (st.light.startsWith("soul") ? "soul_wall_torch" : "wall_torch") + "[facing=north]");
+            if (!st.light.equals("sea_lantern")) b.setIfNone(lx, 2, bz - 1 - fo, (st.light.startsWith("soul") ? "soul_wall_torch" : "wall_torch") + "[facing=north]");
             else b.set(lx, 3, bz, "sea_lantern");
         }
     }
@@ -527,11 +570,16 @@ public final class Building {
         for (int i = 0; i < n; i++) {
             Wing m = wings.get(0); boolean left = (i == 0) == ((o.seed >> 3 & 1) == 0);
             for (int tries = 0; tries < 6; tries++) {
-                int z = m.z0 + 2 + r.i(Math.max(1, m.d() - 4)), x = left ? m.x0 - 1 : m.x1 + 1;
-                if (in(x, z, 0) || in(x + (left ? -1 : 1), z, 0)) { left = !left; continue; }
-                int top = m.yb + 1; for (int y = 0; y < m.yb + 40; y++) if (!b.free(x, y, z) || !b.free(left ? x + 1 : x - 1, y, z)) top = y;
+                int z = m.z0 + 2 + r.i(Math.max(1, m.d() - 4)), step = left ? -1 : 1, inner = left ? m.x0 - 1 : m.x1 + 1, x = inner + step * fo;
+                if (in(x, z, 0) || in(x + step, z, 0) || in(inner, z, 0)) { left = !left; continue; }
+                int top = m.yb + 1; for (int y = 0; y < m.yb + 40; y++) if (!b.free(x, y, z) || !b.free(x - step, y, z)) top = y;
                 top = Math.min(top + 2, m.yb + 16);
-                for (int y = 0; y <= top; y++) b.set(x, y, z, Style.mix(chimney, x, y, z)); b.foot(x, z);
+                for (int y = 0; y <= top; y++) { b.set(x, y, z, y < 3 && r.chance(.4) ? worn(Style.mix(chimney, x, y, z)) : Style.mix(chimney, x, y, z)); if (fo > 0 && y <= m.yb + 1) b.set(inner, y, z, Style.mix(chimney, inner, y, z)); }
+                b.foot(x, z);
+                if (o.detail > 1) { // a broad hearth that narrows into the stack
+                    String cf = stairFamily(Style.mix(chimney, 0, 0, 0), b.stairFamily); boolean room = !in(x, z - 1, 0) && !in(x, z + 1, 0);
+                    if (room) for (int t = -1; t <= 1; t += 2) { for (int y = 0; y <= 2; y++) b.set(x, y, z + t, Style.mix(chimney, x, y, z + t)); b.foot(x, z + t); b.set(x, 3, z + t, cf + "_stairs[facing=" + (t < 0 ? "south" : "north") + "]"); }
+                }
                 b.set(x, top + 1, z, "campfire[lit=true]");
                 break;
             }
@@ -539,10 +587,10 @@ public final class Building {
     }
 
     private void porch() {
-        int x = b.doorX, z = b.doorZ - 1; if (o.kind == Kind.CHURCH || o.kind == Kind.WINDMILL) return;
+        int x = b.doorX, z = b.doorZ - 1 - fo; if (o.kind == Kind.CHURCH || o.kind == Kind.WINDMILL) return;
         if (o.kind.group == 1) { awning(); return; }
         int t = r.i(5); if (jetty > 0 && t < 3) t = 3;
-        boolean twoUp = in(x, z + 1, 1);
+        boolean twoUp = in(x, z + 1 + fo, 1);
         if (t <= 1) { // small gabled or slab porch
             int half = t == 0 ? 1 : 2, depth = r.in(1, 2) + 1;
             for (int i = -half; i <= half; i++) for (int k = 0; k < depth; k++) if (in(x + i, z - k, 0) || !b.free(x + i, 3, z - k)) return;
@@ -555,12 +603,13 @@ public final class Building {
             if (!st.light.equals("sea_lantern") && depth > 2) b.set(x, 3, z - 1, st.light + "[hanging=true]");
             b.doorZ = z - depth + 2;
         } else if (t == 2 && twoUp) { // balcony
-            for (int i = -2; i <= 2; i++) if (!in(x + i, z + 1, 1) || !b.free(x + i, H, z) || !b.free(x + i, H + 1, z)) return;
+            for (int i = -2; i <= 2; i++) if (!in(x + i, z + 1 + fo, 1) || !b.free(x + i, H, z) || !b.free(x + i, H + 1, z)) return;
             for (int i = -2; i <= 2; i++) for (int k = 0; k < 2; k++) {
                 b.set(x + i, H, z - k, Style.mix(floor, x + i, H, z - k));
                 if (k == 1 || Math.abs(i) == 2) b.set(x + i, H + 1, z - k, fence + "_fence");
             }
-            b.set(x, H + 1, z + 1, door + "_door[facing=south,half=lower,hinge=left]"); b.set(x, H + 2, z + 1, door + "_door[facing=south,half=upper,hinge=left]");
+            if (fo > 0) for (int i = -1; i <= 1; i++) for (int y = H + 1; y <= H + 3; y++) b.set(x + i, y, z + 1, "air");
+            b.set(x, H + 1, z + 1 + fo, door + "_door[facing=south,half=lower,hinge=left]"); b.set(x, H + 2, z + 1 + fo, door + "_door[facing=south,half=upper,hinge=left]");
             b.set(x - 2, H - 1, z, trim + "_stairs[facing=south,half=top]"); b.set(x + 2, H - 1, z, trim + "_stairs[facing=south,half=top]");
         } else if (t == 3) { // hood
             for (int i = -1; i <= 1; i++) if (b.free(x + i, 3, z)) b.set(x + i, 3, z, trim + "_stairs[facing=south]");
@@ -568,8 +617,8 @@ public final class Building {
     }
 
     private void awning() {
-        int z = b.doorZ - 1; String[] c = st.colors.split(","); String c1 = r.pick(c), c2 = r.pick(c); if (c1.equals(c2)) c2 = c1.equals("white") ? c[c.length - 1].equals("white") ? "red" : c[c.length - 1] : "white";
-        int x0 = b.doorX, x1 = b.doorX; while (in(x0 - 1, z + 1, 0) && !in(x0 - 1, z, 0)) x0--; while (in(x1 + 1, z + 1, 0) && !in(x1 + 1, z, 0)) x1++;
+        int z = b.doorZ - 1 - fo; String[] c = st.colors.split(","); String c1 = r.pick(c), c2 = r.pick(c); if (c1.equals(c2)) c2 = c1.equals("white") ? c[c.length - 1].equals("white") ? "red" : c[c.length - 1] : "white";
+        int x0 = b.doorX, x1 = b.doorX; while (in(x0 - 1, z + 1 + fo, 0) && !in(x0 - 1, z, 0) && !in(x0 - 1, z + fo, 0)) x0--; while (in(x1 + 1, z + 1 + fo, 0) && !in(x1 + 1, z, 0) && !in(x1 + 1, z + fo, 0)) x1++;
         int depth = r.in(1, 2); boolean wool = !st.name.equals("Modern");
         for (int x = x0; x <= x1; x++) {
             String col = ((x - x0) & 1) == 0 ? c1 : c2;
@@ -652,11 +701,46 @@ public final class Building {
         }
     }
 
+    /** Wear gathers near the ground and fades out upwards. */
+    private void weather() {
+        double k = new double[]{0, .4, .8, 1, 1.25}[det()];
+        for (java.util.Map.Entry<Long, String> e : new ArrayList<>(b.blocks.entrySet())) {
+            String v = e.getValue(); int x = Plan.kx(e.getKey()), y = Plan.ky(e.getKey()), z = Plan.kz(e.getKey()); if (v.equals("air") || v.startsWith("#") || y < 0 || v.contains("planks") && y > 2) continue;
+            if (in(x, z, 0) && !edge(x, z, 0) && y <= maxF * H) continue; double p = y <= 1 ? .42 : y == 2 ? .24 : y == 3 ? .1 : .03; if (r.d() < p * k) b.blocks.put(e.getKey(), worn(v));
+        }
+    }
+
+    /** A frame one block in front of the walls: posts, beams, a projecting footing and small arches, so the walls sit back in shadow. */
+    private void relief() {
+        boolean light = st.name.matches("Desert|Mediterranean|Savanna|Castle|Nether"); int[] e = ext(); boolean arches = !light && o.detail > 2 || !light && r.chance(.55), skirt = r.chance(.85); String beam = post; int dw = b.get(b.doorX + 1, 1, b.doorZ) != null && b.get(b.doorX + 1, 1, b.doorZ).contains("_door") ? 1 : 0; boolean big = o.kind == Kind.BARN || o.kind == Kind.STABLE || o.kind == Kind.WAREHOUSE;
+        for (int l = 0; l < maxF; l++) {
+            java.util.Set<Long> posts = new java.util.HashSet<>(); int y0 = l * H, ty = y0 + H;
+            for (int pass = 0; pass < 3; pass++) for (int x = e[0] - 1; x <= e[2] + 1; x++) for (int z = e[1] - 1; z <= e[3] + 1; z++) {
+                if (in(x, z, l)) continue; int n = 0; Dir d = null; for (Dir q : Dir.ALL) if (in(x + q.dx, z + q.dz, l)) { n++; d = q; }
+                boolean diag = n == 0 && (in(x + 1, z + 1, l) || in(x - 1, z + 1, l) || in(x + 1, z - 1, l) || in(x - 1, z - 1, l)); if (n == 0 && !diag) continue; if (l > 0 && top(x, z) >= ty) continue;
+                boolean front = l == 0 && d == Dir.SOUTH && n == 1 && z + 1 == b.doorZ; int off = x - b.doorX; boolean doorway = front && (big ? Math.abs(off) <= 1 : off >= 0 && off <= dw), shop = front && o.kind.group == 1;
+                if (pass == 0) { // posts
+                    boolean p = diag || n > 1; if (!p && !doorway) { int sx = d.dx == 0 ? 1 : 0, sz = 1 - sx; boolean me = opening(x + d.dx, z + d.dz, l), a = opening(x + d.dx - sx, z + d.dz - sz, l), c = opening(x + d.dx + sx, z + d.dz + sz, l);
+                        boolean shutter = false; for (int y = y0 + 1; y < ty; y++) if (!b.free(x, y, z)) shutter = true; if (front && (big ? Math.abs(off) == 2 : off == -1 || off == dw + 1)) p = true;
+                        else if (!light && !me && !shutter && !shop && !posts.contains(Plan.key(x - sx, 0, z - sz)) && !posts.contains(Plan.key(x - 2 * sx, 0, z - 2 * sz))) { int run = 0; while (run < 5 && !posts.contains(Plan.key(x - run * sx, 0, z - run * sz)) && in(x + d.dx - run * sx, z + d.dz - run * sz, l)) run++; p = (a || c) && run >= 3 || run >= 5; if (p) { int ahead = 0; while (ahead < 3 && in(x + d.dx + ahead * sx, z + d.dz + ahead * sz, l) && !in(x + ahead * sx, z + ahead * sz, l)) ahead++; if (ahead < 3) p = false; } } }
+                    if (p) { posts.add(Plan.key(x, 0, z)); for (int y = y0 + 1; y <= ty; y++) { String c = b.get(x, y, z); if (c == null || c.equals("air") || y < ty && (c.contains("trapdoor") || c.startsWith("potted") || c.contains("slab"))) b.set(x, y, z, l == 0 && y == 1 ? Style.mix(base, x, y, z) : log(post, "y")); } }
+                    if (l == 0) { b.set(x, 0, z, Style.mix(base, x, 0, z)); b.foot(x, z); }
+                } else if (pass == 1) { // beams and footing
+                    boolean p = posts.contains(Plan.key(x, 0, z)); if (!p && n == 1 && (!light || top(x + d.dx, z + d.dz) == ty)) b.setIfEmpty(x, ty, z, log(beam, d.dx == 0 ? "x" : "z"));
+                    if (l == 0 && !p && n == 1 && skirt && !doorway && !shop && b.free(x, 1, z)) b.set(x, 1, z, b.stairFamily + "_stairs[facing=" + d.id() + "]");
+                } else if (arches && n == 1 && !posts.contains(Plan.key(x, 0, z)) && b.free(x, ty - 1, z) && !shop) for (int t = -1; t <= 1; t += 2) { // little arches between post and beam
+                    int px = x + (d.dx == 0 ? t : 0), pz = z + (d.dx == 0 ? 0 : t); if (!posts.contains(Plan.key(px, 0, pz))) continue; Dir to = Dir.of(px - x, pz - z); b.set(x, ty - 1, z, frameWood + "_stairs[facing=" + to.id() + ",half=top]"); break; }
+            }
+        }
+        // the frame's own shadow line under wide eaves
+        if (o.detail > 3) { int ev = r.in(2, 3); for (int x = e[0] - 2; x <= e[2] + 2; x++) for (int z = e[1] - 2; z <= e[3] + 2; z++) for (Dir q : Dir.ALL) { int ix = x + 2 * q.dx, iz = z + 2 * q.dz, ty = top(ix, iz); if (ty == 0 || in(x + q.dx, z + q.dz, ty / H - 1) || in(x, z, 0) || out(ix, iz, ty / H - 1) != q.opposite() || Math.floorMod(q.dx == 0 ? x : z, ev) != 0) continue; if (b.free(x, ty, z) && !b.free(x, ty + 1, z)) b.set(x, ty, z, frameWood + "_stairs[facing=" + q.id() + ",half=top]"); } }
+    }
+    private boolean opening(int x, int z, int l) { for (int y = l * H + 1; y < (l + 1) * H; y++) { String v = b.get(x, y, z); if (v != null && (v.contains("pane") || v.contains("_door") || v.equals("iron_bars") || v.contains("fence"))) return true; } return false; }
+
     /** Extra layer for the two highest detail levels: depth on the walls, brackets, weathering, lanterns and clutter. */
     private void lavish() {
-        boolean max = o.detail > 3, modern = st.name.equals("Modern"); double wear = modern ? 0 : max ? .13 : .07; String wood = Style.wood(fence) ? fence : null; String slabFam = modern ? null : trim;
-        for (java.util.Map.Entry<Long, String> e : new ArrayList<>(b.blocks.entrySet())) { int x = Plan.kx(e.getKey()), y = Plan.ky(e.getKey()), z = Plan.kz(e.getKey()); if (y < 1 || y <= top(x, z) && !edge(x, z, Math.min(maxF - 1, Math.max(0, (y - 1) / H)))) continue; if (r.d() < wear) e.setValue(worn(e.getValue())); }
-        int[] q = ext(); int every = r.in(2, 3); boolean skirt = !modern && r.chance(max ? .85 : .55), course = !modern && (max || r.chance(.4)), brackets = !modern; int lamps = max ? 5 : 3, pillarStep = r.in(3, 4); boolean pillars = !modern && jetty == 0 && (max || r.chance(.5));
+        boolean max = o.detail > 3, modern = st.name.equals("Modern"); String wood = Style.wood(fence) ? fence : null; String slabFam = modern ? null : trim;
+        int[] q = ext(); int every = r.in(2, 3); boolean skirt = fo == 0 && !modern && r.chance(max ? .85 : .55), course = fo == 0 && !modern && (max || r.chance(.4)), brackets = fo == 0 && !modern; int lamps = max ? 5 : 3, pillarStep = r.in(3, 4); boolean pillars = fo == 0 && !modern && jetty == 0 && (max || r.chance(.5));
         for (int l = 0; l < maxF; l++) for (int x = q[0]; x <= q[2]; x++) for (int z = q[1]; z <= q[3]; z++) {
             if (!in(x, z, l)) continue; Dir d = out(x, z, l); if (d == null) continue; int ox = x + d.dx, oz = z + d.dz; boolean nearDoor = d == Dir.NORTH && Math.abs(x - b.doorX) <= 2 && z >= b.doorZ - 1 || Math.abs(ox - b.doorX) <= 2 && oz <= b.doorZ && oz >= b.doorZ - 4; int along = d.dx == 0 ? x : z; String in1 = d.opposite().id();
             if (l == 0 && !nearDoor && b.raise <= 1 && b.free(ox, 1, oz) && !b.isFoot(ox, oz)) {
@@ -690,13 +774,13 @@ public final class Building {
     private void garden() {
         int[] e = ext(); String[] fl = st.flowers.split(","); double dens = r.d(.1, .5) * new double[]{.2, .6, 1, 1.3, 1.6}[det()];
         boolean yard = o.kind.group == 0 && r.d() < new double[]{0, .3, .45, .7, .95}[det()] && o.kind != Kind.TOWNHOUSE; int m = 3;
-        for (int x = e[0] - 1; x <= e[2] + 1; x++) for (int z = e[1] - 1; z <= e[3] + 1; z++) {
+        for (int x = e[0] - 1 - fo; x <= e[2] + 1 + fo; x++) for (int z = e[1] - 1 - fo; z <= e[3] + 1 + fo; z++) {
             if (in(x, z, 0) || b.isFoot(x, z) || Math.abs(x - b.doorX) <= 1 && z < b.doorZ) continue;
-            boolean near = false; for (Dir d : Dir.ALL) if (in(x + d.dx, z + d.dz, 0)) near = true;
+            boolean near = false; for (Dir d : Dir.ALL) if (in(x + d.dx, z + d.dz, 0) || b.isFoot(x + d.dx, z + d.dz)) near = true;
             if (near && r.chance(dens)) b.setIfNone(x, 1 - b.raise, z, "#plant:" + (r.chance(.25) ? leaf() : r.pick(fl)));
         }
         if (yard) {
-            int x0 = e[0] - 2, x1 = e[2] + 2, z0 = Math.min(e[1], b.doorZ) - m;
+            int x0 = e[0] - 2 - fo, x1 = e[2] + 2 + fo, z0 = Math.min(e[1], b.doorZ) - m;
             for (int x = x0; x <= x1; x++) yardPost(x, z0, x == b.doorX); 
             for (int z = z0 + 1; z <= e[1] + 1; z++) { yardPost(x0, z, false); yardPost(x1, z, false); }
             if (o.detail > 2) { // front garden: lamps by the gate, path and flower beds

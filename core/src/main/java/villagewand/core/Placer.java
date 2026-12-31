@@ -46,7 +46,7 @@ public final class Placer {
         // foundation
         if (fixed) p.record = new HashSet<>();
         for (int[] c : cells) {
-            int g = Math.min(p.ground(c[0], c[1], ay), fy); boolean post = !b.stilts || Math.floorMod(c[0] - minX, 3) == 0 && Math.floorMod(c[1] - minZ, 3) == 0 || c[0] == maxX && c[1] == maxZ;
+            int g = Math.min(fixed ? p.land(c[0], c[1], ay) : p.ground(c[0], c[1], ay), fy); boolean post = !b.stilts || Math.floorMod(c[0] - minX, 3) == 0 && Math.floorMod(c[1] - minZ, 3) == 0 || c[0] == maxX && c[1] == maxZ;
             for (int y = fy - 1; y >= g && y > fy - 24; y--) { int k = p.kind(c[0], y, c[1]); if (k == Blocks.NATURAL && y <= g) break; if (post) p.set(c[0], y, c[1], b.stilts ? Building.log(b.stiltPost, "y") : Style.mix(b.baseMix, c[0], y, c[1])); else if (k == Blocks.PLANT || k == Blocks.TREE) p.set(c[0], y, c[1], Blocks.AIR); }
         }
         for (Map.Entry<Long, String> e : b.blocks.entrySet()) {

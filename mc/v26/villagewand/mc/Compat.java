@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** The few calls that differ between Minecraft versions (26.4.1). */
@@ -43,7 +43,7 @@ public final class Compat {
     /** The sound and dust of a block being placed or broken by hand. */
     public static void effect(ServerLevel l, BlockPos p, BlockState s, boolean broken, boolean sound) {
         l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), p.getX() + .5, p.getY() + .5, p.getZ() + .5, broken ? 6 : 3, .3, .3, .3, .05);
-        if (sound) { SoundType t = s.getSoundType(); l.playSound(null, p, broken ? t.getBreakSound() : t.getPlaceSound(), SoundSource.BLOCKS, (t.getVolume() + 1) / 3, t.getPitch() * .8f); }
+        if (sound) { BlockSoundSet t = s.getSounds(l); (broken ? t.breakSound() : t.placeSound()).ifPresent(h -> l.playSound(null, p.getX() + .5, p.getY() + .5, p.getZ() + .5, h, SoundSource.BLOCKS, (t.volume() + 1) / 3, t.pitch() * .8f)); }
     }
     public static void summonVillager(ServerLevel l, int x, int y, int z) { MinecraftServer s = l.getServer(); s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withLevel(l).withSuppressedOutput(), "summon minecraft:villager " + x + " " + y + " " + z); }
     /** Client side helpers, kept apart so a dedicated server never loads them. */

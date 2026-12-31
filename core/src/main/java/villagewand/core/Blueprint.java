@@ -12,6 +12,8 @@ public final class Blueprint {
     public final Set<Long> foot = new LinkedHashSet<>();
     public String baseMix = "cobblestone", stairFamily = "cobblestone";
     public int doorX, doorZ, raise;
+    /** the door itself, before porches move the entrance forward */
+    public int innerZ;
     public boolean stilts, hasDoor = true, soft;
     public String stiltPost = "oak_log";
     public int beds;

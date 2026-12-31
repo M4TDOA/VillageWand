@@ -71,7 +71,7 @@ final class Props {
     }
 
     static void lamp(Blueprint b, Style st, Rng r, String base, String fence, String post) {
-        b.hasDoor = false; b.raise = 0; b.foot(0, 0); int t = r.i(4), h = r.in(3, 4); String l = st.light; boolean sea = l.equals("sea_lantern");
+        b.hasDoor = false; b.raise = 0; b.foot(0, 0); int t = r.pick(0, 2, 2, 3, 4), h = r.in(3, 4); String l = st.light; boolean sea = l.equals("sea_lantern");
         b.set(0, 0, 0, Style.mix(base, 0, 0, 0)); b.set(0, 1, 0, t == 1 ? log(post, "y") : Style.mix(base, 0, 1, 0)); 
         for (int y = 2; y <= h; y++) b.set(0, y, 0, t == 1 ? log(post, "y") : fence + "_fence");
         if (sea) { b.set(0, h + 1, 0, l); return; }

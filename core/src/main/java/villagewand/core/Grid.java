@@ -57,7 +57,7 @@ public final class Grid {
             if (up == 0) { p.message = "This building is at its highest"; return; } build(p, one(t), n); p.message = "Storey added"; return;
         }
         List<int[]> cells = piece(s, cx, cz, look); List<Site> near = new ArrayList<>(); int floors = Math.max(1, s.get(K.FLOORS)); List<Integer> hs = new ArrayList<>();
-        for (int[] c : cells) for (int i = 1; i < size; i += 2) for (int j = 1; j < size; j += 2) { int g = p.ground(c[0] * size + i, c[1] * size + j, y); while (p.kind(c[0] * size + i, g + 1, c[1] * size + j) == Blocks.FLUID) g++; hs.add(g); }
+        for (int[] c : cells) for (int i = 1; i < size; i += 2) for (int j = 1; j < size; j += 2) { int g = p.land(c[0] * size + i, c[1] * size + j, y); while (p.kind(c[0] * size + i, g + 1, c[1] * size + j) == Blocks.FLUID) g++; hs.add(g); }
         java.util.Collections.sort(hs); int ground = hs.get(hs.size() / 2);
         for (Site q : sites) if (q.size == size && Math.abs(q.baseY - ground) <= 6) { boolean touch = false; for (int[] c : cells) for (Dir d : Dir.ALL) if (q.has(c[0] + d.dx, c[1] + d.dz)) touch = true; if (touch) near.add(q); }
         Site n; if (near.isEmpty()) { n = new Site(); n.size = size; n.front = Tool.facing(s, look); n.cfg = s.toString(); n.baseY = Integer.MIN_VALUE; n.ox = cells.get(0)[0]; n.oz = cells.get(0)[1]; } else n = near.get(0).copy();

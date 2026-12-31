@@ -1,0 +1,22 @@
+name: media
+on: { push: { branches: [media] }, workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix: { target: [gallery, video] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17\n21\n25" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.9.4 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb ffmpeg imagemagick libgl1-mesa-dri libegl1 libegl-mesa0 libglx-mesa0 libglfw3 mesa-vulkan-drivers > /dev/null
+      - run: bash ci/media.sh ${{ matrix.target }}
+      - if: always()
+        run: |
+          cd ci-out && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm ${{ matrix.target }}
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} x:ci-${{ matrix.target }}

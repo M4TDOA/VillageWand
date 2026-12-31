@@ -52,6 +52,8 @@ public final class Plan implements WorldView {
         while (c > minY() && !hard(x, c, z)) c--;
         return c;
     }
+    /** Like ground, but looks through roofs and other buildings to the land below. */
+    public int land(int x, int z, int y) { int g = ground(x, z, y), c = g; while (c > g - 48 && c > minY() + 2 && !(natural(x, c, z) && natural(x, c - 1, z) && natural(x, c - 2, z))) c--; return natural(x, c, z) ? c : g; }
     private boolean hard(int x, int y, int z) {
         int k = kind(x, y, z);
         return k == Blocks.NATURAL || k == Blocks.SOLID || k == Blocks.PROTECTED;
