@@ -52,7 +52,7 @@ public final class WandScreen extends CompatScreen {
         switch (m) {
             case 0:
                 slide(K.V_RADIUS, "Village size", v -> v + " blocks", true); slide(K.V_DENSITY, "Density", null, false); slide(K.V_HOUSE, "Houses", v -> Building.SIZES[v], false);
-                toggle(K.V_SHOPS, "Shops"); toggle(K.V_FARMS, "Farms"); toggle(K.V_TREES, "Trees"); toggle(K.V_WALLS, "Walls"); toggle(K.V_MIX, "Mix styles"); toggle(K.V_PEOPLE, "Villagers"); toggle(K.REROLL, "New look each time"); break;
+                toggle(K.V_SHOPS, "Shops"); toggle(K.V_FARMS, "Farms"); toggle(K.V_TREES, "Trees"); toggle(K.V_WALLS, "Walls"); toggle(K.V_MIX, "Mix styles"); toggle(K.V_PEOPLE, "Villagers"); toggleWide(K.REROLL, "New look each time"); break;
             case 1: case 2: case 3:
                 pick(m == 1 ? K.HOUSE : m == 2 ? K.SHOP : K.LANDMARK, "Type"); slide(K.SIZE, "Size", v -> Building.SIZES[v], true); cycle(K.ROOF, "Roof", Building.ROOFS); slide(K.FLOORS, "Floors", v -> v == 0 ? "Auto" : "" + v, false);
                 cycle(K.FACING, "Front", new String[]{"To me", "North", "East", "South", "West"}); toggle(K.INTERIOR, "Furniture"); toggle(K.GARDEN, "Garden"); toggle(K.BLEND, "Fit ground"); full(); toggleWide(K.REROLL, "New look each time"); break;

@@ -58,7 +58,7 @@ public final class Wand {
             .then(Commands.literal("undo").executes(c -> history(c.getSource(), true)))
             .then(Commands.literal("redo").executes(c -> history(c.getSource(), false)))
             .then(Commands.literal("give").executes(c -> { ServerPlayer p = c.getSource().getPlayer(); if (p == null || !allowed(p)) return 0; p.getInventory().add(new ItemStack(item)); return 1; }))
-            .then(Commands.literal("cfg").then(Commands.argument("v", StringArgumentType.greedyString()).executes(c -> {
+            .then(Commands.literal("cfg").then(Commands.argument("v", Compat.text()).executes(c -> {
                 ServerPlayer p = c.getSource().getPlayer(); if (p == null) return 0; ItemStack s = held(p); if (s.isEmpty()) return 0;
                 Compat.setCfg(s, Settings.parse(StringArgumentType.getString(c, "v")).toString()); return 1; }))));
     }

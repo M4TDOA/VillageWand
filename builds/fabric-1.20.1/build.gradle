@@ -24,4 +24,4 @@ dependencies {
     modImplementation 'net.fabricmc:fabric-loader:0.20.1'
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.13+1.20.1'
 }
-loom { runs { client { if (selfTest) { vmArgs stJvm('client'); programArgs '--quickPlaySingleplayer', 'world' } }; server { if (selfTest) vmArgs stJvm('server') } } }
+loom { runs { client { if (selfTest) { vmArgs stJvm(project.findProperty('selfTest') ?: 'client'); programArgs '--quickPlaySingleplayer', 'world', '--width', '1280', '--height', '720' } }; server { if (selfTest) vmArgs stJvm('server') } } }

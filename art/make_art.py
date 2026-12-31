@@ -1,12 +1,12 @@
 """Draws the wand texture and the app icon. Needs Pillow and cairosvg: python3 art/make_art.py"""
 from PIL import Image
 import cairosvg, os
-CREAM, ORANGE, BROWN = '#f2efe4', '#e4572e', '#4d3319'
+CREAM, ORANGE, BROWN = '#f2efe4', '#e4572e', '#5b3a1e'
 SVG = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect x="20" y="20" width="472" height="472" rx="98" fill="{BROWN}"/>
-  <path d="M222 146 L352 262 V404 H92 V262 Z" fill="{CREAM}" stroke="{CREAM}" stroke-width="30" stroke-linejoin="round"/>
-  <path d="M179 420 v-85 a43 43 0 0 1 86 0 v85z" fill="{BROWN}"/>
-  <path d="M384 88 Q395 139 446 150 Q395 161 384 212 Q373 161 322 150 Q373 139 384 88z" fill="{ORANGE}"/>
+  <path d="M202 112 L318 218 V392 H86 V218 Z" fill="{CREAM}" stroke="{CREAM}" stroke-width="24" stroke-linejoin="round"/>
+  <path d="M368 226 L436 286 V392 H368 Z" fill="{CREAM}" stroke="{CREAM}" stroke-width="24" stroke-linejoin="round"/>
+  <path d="M162 404 v-82 a40 40 0 0 1 80 0 v82z" fill="{ORANGE}"/>
 </svg>
 '''
 open('art/icon.svg', 'w').write(SVG)

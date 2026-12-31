@@ -25,6 +25,8 @@ public final class Compat {
     public static final ResourceKey<CreativeModeTab> TOOLS = ResourceKey.create(Registries.CREATIVE_MODE_TAB, tab("tools_and_utilities"));
     private static Identifier tab(String p) { return Identifier.withDefaultNamespace(p); }
     public static Item newItem() { return Wand.item = new WandItem(new Item.Properties().stacksTo(1).setId(ResourceKey.create(Registries.ITEM, id(Wand.ITEM)))); }
+    /** Text that runs to the end of a command. */
+    public static com.mojang.brigadier.arguments.ArgumentType<String> text() { return net.minecraft.commands.arguments.StringArgument.greedyString(); }
     public static String blockId(Block b) { Identifier k = BuiltInRegistries.BLOCK.getKey(b); return k.getNamespace().equals("minecraft") ? k.getPath() : k.toString(); }
     public static int minY(Level l) { return l.getMinY(); }
     public static boolean client(Level l) { return l.isClientSide(); }

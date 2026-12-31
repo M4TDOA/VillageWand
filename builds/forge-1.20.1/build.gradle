@@ -21,7 +21,7 @@ def stJvm = { side -> ["-Dvillagewand.selftest=" + side, "-Dvillagewand.states=$
 legacyForge {
     version = '1.20.1-47.4.32'
     runs {
-        client { client(); gameDirectory = file('run'); if (selfTest) { jvmArguments.addAll(stJvm('client')); programArguments.addAll('--quickPlaySingleplayer', 'world') } }
+        client { client(); gameDirectory = file('run'); if (selfTest) { jvmArguments.addAll(stJvm(project.findProperty('selfTest') ?: 'client')); programArguments.addAll('--quickPlaySingleplayer', 'world', '--width', '1280', '--height', '720') } }
         server { server(); gameDirectory = file('run'); programArgument '--nogui'; if (selfTest) jvmArguments.addAll(stJvm('server')) }
     }
     mods { villagewand { sourceSet sourceSets.main } }

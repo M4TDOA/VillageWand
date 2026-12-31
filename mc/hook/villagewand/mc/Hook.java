@@ -22,9 +22,24 @@ final class Hook {
             else if (step == 5) { log(bad == 0 ? "SERVER PASS" : "SERVER FAIL"); step = 6; s.halt(false); }
         } catch (Throwable e) { e.printStackTrace(); log("SERVER FAIL " + e); step = 9; s.halt(false); }
     }
-    static void client() { if (CLIENT) ClientSide.tick(); }
+    static void client() { if (CLIENT) ClientSide.tick(); else if ("gallery".equals(System.getProperty("villagewand.selftest"))) ClientSide.gallery(); }
     private static final class ClientSide {
         static int c;
+        static void op(net.minecraft.client.Minecraft mc, String cmd) { MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), cmd)); }
+        // scene: mode, style, size or radius, seed, walls, camera angle in degrees, distance, height
+        static final int[][] SCENES = {{0, 5, 40, 11, 1, 215, 50, 34}, {0, 7, 36, 23, 0, 140, 44, 28}, {0, 0, 38, 7, 0, 40, 46, 26}, {0, 6, 36, 31, 1, 300, 46, 28}, {0, 8, 36, 12, 0, 200, 44, 26}, {0, 13, 34, 5, 0, 120, 40, 24}, {0, 2, 36, 17, 0, 60, 44, 26}, {0, 9, 34, 41, 0, 250, 40, 22}};
+        static int scene = -1, wait, found; static final java.util.List<int[]> SPOTS = new ArrayList<>(); static volatile boolean ready;
+        static void gallery() {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 100) return; MinecraftServer s = mc.getSingleplayerServer(); ServerLevel l = s.overworld();
+            if (c == 100) { op(mc, "gamemode creative @a"); op(mc, "op @a"); op(mc, "gamerule doDaylightCycle false"); op(mc, "gamerule doMobSpawning false"); op(mc, "time set 2500"); op(mc, "weather clear"); hide(mc, true);
+                s.execute(() -> { try { WorldAdapter w = new WorldAdapter(l); Plan p = new Plan(w); for (int ring = 1; ring < 9 && SPOTS.size() < SCENES.length; ring++) for (int i = 0; i < ring * 6 && SPOTS.size() < SCENES.length; i++) { double a = i * Math.PI * 2 / (ring * 6); int x = (int) (Math.cos(a) * ring * 210), z = (int) (Math.sin(a) * ring * 210), lo = 999, hi = 0; boolean wet = false; for (int q = -36; q <= 36; q += 18) for (int e = -36; e <= 36; e += 18) { int g = p.ground(x + q, z + e, 90); lo = Math.min(lo, g); hi = Math.max(hi, g); if (p.water(x + q, z + e, g)) wet = true; } if (!wet && hi - lo < 16 && lo > 60) { SPOTS.add(new int[]{x, p.ground(x, z, 90), z}); log("spot " + x + " " + z + " range " + (hi - lo)); } } } catch (Throwable t) { t.printStackTrace(); } ready = true; }); return; }
+            if (!ready) return; if (wait-- > 0) { if (wait == 1 && scene >= 0) shot(mc, 100 + scene); if (wait > 0) return; }
+            scene++; if (scene >= Math.min(SCENES.length, SPOTS.size())) { log("CLIENT DONE"); mc.stop(); return; } int[] v = SCENES[scene], at = SPOTS.get(scene); wait = 420;
+            double a = Math.toRadians(v[5]); double px = at[0] + Math.cos(a) * v[6], pz = at[2] + Math.sin(a) * v[6], py = at[1] + v[7]; mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities();
+            op(mc, String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f facing %d %d %d", px, py, pz, at[0], at[1] + 3, at[2]));
+            s.execute(() -> { Settings q = new Settings(); q.set(K.MODE, v[0]); q.set(K.STYLE, v[1]); q.set(K.V_RADIUS, v[2]); q.set(K.SEED, v[3]); q.set(K.V_WALLS, v[4]); q.set(K.V_DENSITY, 4); Plan p = new Plan(new WorldAdapter(l)); Tool.use(p, q, at[0], at[1], at[2], Dir.SOUTH); Jobs.submit(ME, l, p); log(p.message); });
+        }
+        static void hide(net.minecraft.client.Minecraft mc, boolean v) { try { mc.options.getClass().getField("hideGui").setBoolean(mc.options, v); } catch (Throwable t) { log("no hideGui"); } }
         static Object find(Object o, Class<?> want) throws Exception { for (java.lang.reflect.Method m : o.getClass().getMethods()) if (m.getParameterCount() == 0 && want.isAssignableFrom(m.getReturnType())) return m.invoke(o); return null; }
         static void shot(net.minecraft.client.Minecraft mc, int k) {
             try { Class<?> sc = Class.forName("net.minecraft.client.Screenshot"); String all = "";
@@ -36,13 +51,13 @@ final class Hook {
         static void tick() {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 160) return; int k = (c - 160) / 70, r = (c - 160) % 70;
             if (r == 0) {
-                if (k == 0) { Compat.command("gamemode creative"); Compat.command("villagewand give"); Compat.command("tp @s 0 125 -62 0 42"); Compat.command("time set 3000"); Compat.command("weather clear"); }
+                if (k == 0) { op(mc, "gamemode creative @a"); op(mc, "op @a"); op(mc, "gamerule doDaylightCycle false"); op(mc, "time set 2000"); op(mc, "weather clear"); op(mc, "tp @a 0 120 -58 0 45"); Compat.command("villagewand give"); }
                 else if (k >= 1 && k <= 8) { Settings s = new Settings(); s.set(K.MODE, k - 1); s.set(K.STYLE, new int[]{7, 5, 0, 6, 5, 0, 0, 7}[k - 1]); s.set(K.T_OP, 5); s.set(K.T_POWER, 7); s.set(K.TREE_COUNT, 6); s.set(K.SEED, 4242 + k); s.set(K.V_RADIUS, 34); Compat.setScreen(new WandScreen(s.toString())); }
                 else if (k == 9) { Compat.setScreen(null); Compat.command("villagewand cfg 1,5"); }
                 else if (k == 10) { mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND); }
                 else if (k == 11) { net.minecraft.world.phys.BlockHitResult h = Wand.look(mc.player); log("at " + mc.player.position() + " hit " + (h == null ? "none" : h.getBlockPos())); log("held cfg " + Compat.getCfg(Wand.held(mc.player))); log("CLIENT DONE"); mc.stop(); }
             }
-            if (k <= 1) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); mc.options.hideGui = false; }
+            if (k <= 1) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); }
             if (r == 45) { shot(mc, k); log("SHOT " + k); }
         }
     }
