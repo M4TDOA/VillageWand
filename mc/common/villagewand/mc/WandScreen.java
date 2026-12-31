@@ -51,7 +51,7 @@ public final class WandScreen extends CompatScreen {
     private void options() {
         row = 0; right = false; int m = s.get(K.MODE);
         if (m <= 3) { // style and, next to it, the materials page
-            button("Style: " + Style.ALL[s.get(K.STYLE)].name, rx(), ry(), 130, 20, () -> { picking = K.STYLE; changed(true); }); icons.add(new Object[]{Style.ALL[s.get(K.STYLE)].icon, rx() + 3, ry() + 2});
+            button(fit("Style", Style.ALL[s.get(K.STYLE)].name, 130), rx(), ry(), 130, 20, () -> { picking = K.STYLE; changed(true); }).setTooltip(tip("Style")); icons.add(new Object[]{Style.ALL[s.get(K.STYLE)].icon, rx() + 3, ry() + 2});
             button("Colors", rx() + 132, ry(), 52, 20, () -> { colors = true; changed(true); }).setTooltip(tip("Choose the walls, roof, frame, door, windows and more")); row++;
         } else pick(K.STYLE, "Style");
         switch (m) {
@@ -115,7 +115,9 @@ public final class WandScreen extends CompatScreen {
     // ------------------------------------------------------------ widgets
     private static Tooltip tip(String t) { return Tooltip.create(Component.literal(t)); }
     private Button button(String t, int bx, int by, int w, int h, Runnable r) { Button b = Button.builder(Component.literal(t), q -> r.run()).bounds(bx, by, w, h).build(); add(b); return b; }
-    private void pick(K k, String label) { full(); button(label + ": " + names(k)[s.get(k)], rx(), ry(), 184, 20, () -> { picking = k; changed(true); }); icons.add(new Object[]{iconsOf(k)[s.get(k)], rx() + 3, ry() + 2}); row++; }
+    /** "Name: value", or only the value when the icon would cover the text. */
+    private String fit(String name, String value, int w) { String t = name + ": " + value; return font.width(t) > w - 44 ? value : t; }
+    private void pick(K k, String label) { full(); button(fit(label, names(k)[s.get(k)], 184), rx(), ry(), 184, 20, () -> { picking = k; changed(true); }); icons.add(new Object[]{iconsOf(k)[s.get(k)], rx() + 3, ry() + 2}); row++; }
     private void toggle(K k, String label) { button(label + ": " + (s.on(k) ? "On" : "Off"), rx(), ry(), 91, 20, () -> { s.set(k, 1 - s.get(k)); changed(true); }); half(); }
     private void toggleWide(K k, String label) { full(); button(label + ": " + (s.on(k) ? "On" : "Off"), rx(), ry(), 184, 20, () -> { s.set(k, 1 - s.get(k)); changed(true); }); row++; }
     private void cycle(K k, String label, String[] v) { button(label + ": " + v[s.get(k)], rx(), ry(), 91, 20, () -> { s.set(k, s.get(k) >= k.max ? k.min : s.get(k) + 1); changed(true); }); half(); }
