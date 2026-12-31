@@ -72,9 +72,9 @@ bamboo_door[facing=west,half=lower,hinge=right]
 bamboo_door[facing=west,half=upper,hinge=left]
 bamboo_door[facing=west,half=upper,hinge=right]
 bamboo_fence
+bamboo_fence_gate[facing=east]
 bamboo_fence_gate[facing=north,open=true]
 bamboo_fence_gate[facing=north]
-bamboo_fence_gate[facing=south,open=true]
 bamboo_fence_gate[facing=south]
 bamboo_fence_gate[facing=west]
 bamboo_mosaic
@@ -327,7 +327,9 @@ cobblestone_stairs[facing=west]
 composter
 cornflower
 cracked_deepslate_bricks
+cracked_deepslate_tiles
 cracked_nether_bricks
+cracked_polished_blackstone_bricks
 cracked_stone_bricks
 crafting_table
 crimson_door[facing=east,half=lower,hinge=left]
@@ -354,6 +356,7 @@ crimson_slab[type=bottom]
 crimson_slab[type=top]
 crimson_stairs[facing=east,half=top]
 crimson_stairs[facing=east]
+crimson_stairs[facing=north,half=top]
 crimson_stairs[facing=north]
 crimson_stairs[facing=south,half=top]
 crimson_stairs[facing=south]
@@ -523,6 +526,7 @@ jungle_door[facing=west,half=upper,hinge=left]
 jungle_fence
 jungle_fence_gate[facing=north,open=true]
 jungle_fence_gate[facing=north]
+jungle_fence_gate[facing=south]
 jungle_fence_gate[facing=west]
 jungle_leaves[persistent=true]
 jungle_log[axis=x]
@@ -674,10 +678,15 @@ mossy_cobblestone_stairs[facing=south]
 mossy_cobblestone_stairs[facing=west,half=top]
 mossy_cobblestone_stairs[facing=west]
 mossy_stone_brick_slab[type=bottom]
+mossy_stone_brick_slab[type=top]
 mossy_stone_brick_stairs[facing=east,half=top]
+mossy_stone_brick_stairs[facing=east]
 mossy_stone_brick_stairs[facing=north,half=top]
+mossy_stone_brick_stairs[facing=north]
 mossy_stone_brick_stairs[facing=south,half=top]
+mossy_stone_brick_stairs[facing=south]
 mossy_stone_brick_stairs[facing=west,half=top]
+mossy_stone_brick_stairs[facing=west]
 mossy_stone_bricks
 mud
 mud_brick_slab[type=bottom]
@@ -730,6 +739,7 @@ oak_slab[type=bottom]
 oak_slab[type=top]
 oak_stairs[facing=east,half=top]
 oak_stairs[facing=east]
+oak_stairs[facing=north,half=top]
 oak_stairs[facing=north]
 oak_stairs[facing=south,half=top]
 oak_stairs[facing=south]
@@ -789,6 +799,7 @@ pale_oak_slab[type=bottom]
 pale_oak_slab[type=top]
 pale_oak_stairs[facing=east,half=top]
 pale_oak_stairs[facing=east]
+pale_oak_stairs[facing=north,half=top]
 pale_oak_stairs[facing=north]
 pale_oak_stairs[facing=south,half=top]
 pale_oak_stairs[facing=south]
@@ -854,9 +865,14 @@ polished_deepslate
 polished_diorite
 polished_diorite_slab[type=bottom]
 polished_diorite_stairs[facing=east,half=top]
+polished_diorite_stairs[facing=east]
 polished_diorite_stairs[facing=north,half=top]
+polished_diorite_stairs[facing=north]
 polished_diorite_stairs[facing=south,half=top]
+polished_diorite_stairs[facing=south]
 polished_diorite_stairs[facing=west,half=top]
+polished_diorite_stairs[facing=west]
+polished_tuff
 poppy
 potatoes[age=7]
 potted_allium
@@ -1001,6 +1017,7 @@ spruce_fence
 spruce_fence_gate[facing=east]
 spruce_fence_gate[facing=north,open=true]
 spruce_fence_gate[facing=north]
+spruce_fence_gate[facing=south,open=true]
 spruce_fence_gate[facing=south]
 spruce_fence_gate[facing=west]
 spruce_leaves[persistent=true]
@@ -1124,13 +1141,13 @@ warped_door[facing=west,half=upper,hinge=right]
 warped_fence
 warped_fence_gate[facing=north,open=true]
 warped_fence_gate[facing=north]
-warped_fence_gate[facing=south]
 warped_planks
 warped_roots
 warped_slab[type=bottom]
 warped_slab[type=top]
 warped_stairs[facing=east,half=top]
 warped_stairs[facing=east]
+warped_stairs[facing=north,half=top]
 warped_stairs[facing=north]
 warped_stairs[facing=south,half=top]
 warped_stairs[facing=south]

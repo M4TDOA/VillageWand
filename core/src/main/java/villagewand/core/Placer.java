@@ -47,6 +47,7 @@ public final class Placer {
         }
         for (Map.Entry<Long, String> e : b.blocks.entrySet()) {
             int x = Plan.kx(e.getKey()) - ox, y = Plan.ky(e.getKey()), z = Plan.kz(e.getKey()) - oz, wx = ax + rx(x, z, f), wz = az + rz(x, z, f); String s = e.getValue();
+            if (s.startsWith("#plant2:")) { int g = p.ground(wx, wz, fy + 3); if (p.id(wx, g, wz).endsWith("_fence") && Math.abs(g - q) < 5) p.setIfFree(wx, g + 1, wz, s.substring(8)); continue; }
             if (s.startsWith("#plant:")) {
                 if (locked != null && locked.contains(Plan.key(wx, 0, wz))) continue; s = Blocks.rotate(s.substring(7), rot); int g = p.ground(wx, wz, fy); if (Math.abs(g - q) > 3 || !p.natural(wx, g, wz)) continue; String gid = p.id(wx, g, wz);
                 if (Blocks.kind(s) == Blocks.PLANT) { boolean dirt = gid.equals("grass_block") || gid.equals("dirt") || gid.equals("podzol") || gid.equals("moss_block") || gid.equals("mud") || gid.equals("coarse_dirt"); boolean sand = gid.contains("sand"); String id = Blocks.id(s);

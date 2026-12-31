@@ -8,12 +8,16 @@ public final class Building {
     static final int H = 4;
     static final int GABLE = 0, HIP = 1, GAMBREL = 2, SALTBOX = 3, SHED = 4, FLAT = 5, PAGODA = 6, SPIRE = 7;
     public static final String[] ROOFS = {"Auto", "Gable", "Hip", "Gambrel", "Saltbox", "Shed", "Flat", "Pagoda", "Spire"};
+    /** Names of the detail levels. */
+    public static final String[] DETAILS = {"Simple", "Light", "Normal", "Rich", "Lavish"};
     public static final String[] SIZES = {"Tiny", "Small", "Medium", "Large", "Huge"};
 
     /** Options that come from the menu. */
     public static final class Opt {
         public Kind kind = Kind.HOUSE; public int style = 0, size = 2, roof = 0, floors = 0; public long seed = 1;
         public boolean interior = true, garden = true;
+        /** 0 simple to 4 lavish, 2 is normal */
+        public int detail = 2;
         public Opt() {}
         public Opt(Kind k, int style, int size, long seed) { kind = k; this.style = style; this.size = size; this.seed = seed; }
     }
@@ -44,7 +48,7 @@ public final class Building {
         pane = r.pick(st.pane); chimney = r.pick(st.chimney); flower = r.pick(st.flowers.split(","));
         patLow = Style.weighted(r, st.walls); patHigh = r.chance(.55) ? patLow : Style.weighted(r, st.walls);
         winW = r.chance(.25) ? 2 : 1; winH = r.chance(.6) ? 2 : 1; winGap = r.in(1, 3); winStyle = r.i(4);
-        shutters = r.chance(.45); sills = r.chance(.45);
+        shutters = r.d() < new double[]{0, .2, .45, .75, .9}[det()]; sills = r.d() < new double[]{0, .2, .45, .8, 1}[det()];
         b.baseMix = base; b.raise = st.raise > 0 ? st.raise : r.chance(.35) ? 1 : 0;
         b.stilts = st.raise >= 1 && (st.name.equals("Swamp") || st.name.equals("Jungle"));
         b.stiltPost = post;
@@ -67,10 +71,11 @@ public final class Building {
         gableFill(roofCells);
         openings();
         if (o.kind != Kind.CHURCH && !st.name.equals("Modern") && o.kind != Kind.BARN && o.kind != Kind.STABLE && o.kind != Kind.WAREHOUSE) chimneys();
-        porch();
-        if (o.interior) Interior.furnish(b, st, r, o.kind, o.size, mask0(), maxF, floor, post, trim, fence, st.colors);
+        if (o.detail > 0 || o.kind.group == 1) porch();
+        if (o.interior) Interior.furnish(b, st, r, o.kind, o.size, mask0(), maxF, floor, post, trim, fence, st.colors, det());
         climb();
         special();
+        if (o.detail > 2) lavish();
         if (o.garden) garden();
         return b;
     }
@@ -287,7 +292,7 @@ public final class Building {
             else g.prof = extend(g.prof, n + 2);
         }
         // dormers on the main roof
-        if ((m.roof == GABLE || m.roof == GAMBREL) && m.axisX && pitch >= 1 && m.d() >= 7 && m.w() >= 7 && r.chance(.6) && o.kind != Kind.BARN) {
+        if ((m.roof == GABLE || m.roof == GAMBREL) && m.axisX && pitch >= 1 && m.d() >= 7 && m.w() >= 7 && r.d() < new double[]{0, .3, .6, .85, 1}[det()] && o.kind != Kind.BARN) {
             int n = m.w() >= 13 ? 2 : 1; if (m.w() >= 17) n = 3;
             for (int i = 0; i < n; i++) {
                 int cx = m.x0 + (int) Math.round((i + 1.0) * (m.w() - 1) / (n + 1)); Wing g = new Wing();
@@ -297,7 +302,7 @@ public final class Building {
         }
         int[] e = ext(); List<int[]> cells = new ArrayList<>();
         Dir[] f = new Dir[1]; int[] bl = new int[1];
-        boolean twoTone = r.chance(.3); String roof2 = r.pick(st.roof); boolean verge = r.chance(.5);
+        boolean twoTone = r.chance(.3); String roof2 = r.pick(st.roof); boolean verge = r.chance(.5) || o.detail > 2;
         for (int x = e[0] - 3; x <= e[2] + 3; x++) for (int z = e[1] - 3; z <= e[3] + 3; z++) {
             int best = -1, by = 0, bb = 0; Dir bf = null; Wing bw = null;
             for (Wing g : wings) {
@@ -595,10 +600,60 @@ public final class Building {
         }
     }
 
+    private int det() { return Math.max(0, Math.min(4, o.detail)); }
+
+    /** Worn variant of a block, or the block itself. */
+    private String worn(String s) {
+        int i = s.indexOf('['); String id = i < 0 ? s : s.substring(0, i), p = i < 0 ? "" : s.substring(i);
+        switch (id) {
+            case "cobblestone": return r.pick("mossy_cobblestone", "andesite", "stone"); case "stone_bricks": return r.pick("mossy_stone_bricks", "cracked_stone_bricks", "andesite");
+            case "bricks": return r.pick("granite", "terracotta"); case "deepslate_bricks": return "cracked_deepslate_bricks"; case "deepslate_tiles": return "cracked_deepslate_tiles"; case "nether_bricks": return "cracked_nether_bricks";
+            case "polished_blackstone_bricks": return r.pick("cracked_polished_blackstone_bricks", "blackstone"); case "white_terracotta": return r.pick("calcite", "smooth_sandstone"); case "calcite": return "diorite"; case "mud_bricks": return "packed_mud";
+            case "sandstone": case "smooth_sandstone": return r.pick("cut_sandstone", "sandstone"); case "white_concrete": return r.pick("calcite", "smooth_quartz"); case "tuff_bricks": return "polished_tuff";
+            case "cobblestone_stairs": case "cobblestone_slab": case "stone_brick_stairs": case "stone_brick_slab": return "mossy_" + id + p;
+            case "oak_planks": case "spruce_planks": case "birch_planks": case "jungle_planks": case "acacia_planks": case "dark_oak_planks": case "mangrove_planks": case "cherry_planks": case "pale_oak_planks": return "stripped_" + id.substring(0, id.length() - 7) + "_log[axis=" + r.pick("x", "z") + "]";
+            default: return s;
+        }
+    }
+
+    /** Extra layer for the two highest detail levels: depth on the walls, brackets, weathering, lanterns and clutter. */
+    private void lavish() {
+        boolean max = o.detail > 3, modern = st.name.equals("Modern"); double wear = modern ? 0 : max ? .13 : .07; String wood = Style.wood(fence) ? fence : null; String slabFam = modern ? null : trim;
+        for (java.util.Map.Entry<Long, String> e : new ArrayList<>(b.blocks.entrySet())) { int x = Plan.kx(e.getKey()), y = Plan.ky(e.getKey()), z = Plan.kz(e.getKey()); if (y < 1 || y <= top(x, z) && !edge(x, z, Math.min(maxF - 1, Math.max(0, (y - 1) / H)))) continue; if (r.d() < wear) e.setValue(worn(e.getValue())); }
+        int[] q = ext(); int every = r.in(2, 3); boolean skirt = !modern && r.chance(max ? .85 : .55), course = !modern && (max || r.chance(.4)), brackets = !modern; int lamps = max ? 5 : 3, pillarStep = r.in(3, 4); boolean pillars = !modern && jetty == 0 && (max || r.chance(.5));
+        for (int l = 0; l < maxF; l++) for (int x = q[0]; x <= q[2]; x++) for (int z = q[1]; z <= q[3]; z++) {
+            if (!in(x, z, l)) continue; Dir d = out(x, z, l); if (d == null) continue; int ox = x + d.dx, oz = z + d.dz; boolean nearDoor = d == Dir.NORTH && Math.abs(x - b.doorX) <= 2 && z >= b.doorZ - 1 || Math.abs(ox - b.doorX) <= 2 && oz <= b.doorZ && oz >= b.doorZ - 4; int along = d.dx == 0 ? x : z; String in1 = d.opposite().id();
+            if (l == 0 && !nearDoor && b.raise <= 1 && b.free(ox, 1, oz) && !b.isFoot(ox, oz)) {
+                if (skirt && b.get(ox, 0, oz) == null) b.set(ox, 1, oz, "#plant:" + b.stairFamily + "_stairs[facing=" + in1 + "]");
+                else if (r.chance(max ? .22 : .12)) b.set(ox, 1, oz, "#plant:" + clutter());
+            }
+            if (course && l > 0 && jetty == 0 && b.free(ox, l * H, oz) && !in(ox, oz, l - 1)) b.set(ox, l * H, oz, wood != null && max ? wood + "_trapdoor[facing=" + d.id() + ",open=false,half=top]" : trim + "_slab[type=top]");
+            boolean topL = !in(x, z, l + 1); int ty = (l + 1) * H;
+            // framed windows
+            String cur = b.get(x, l * H + 2, z), wd = "[facing=" + d.id(); int wy0 = 0, wy1 = 0; for (int y = l * H + 1; y < ty; y++) { String v = b.get(x, y, z); if (v != null && (v.contains("pane") || v.endsWith("iron_bars"))) { if (wy0 == 0) wy0 = y; wy1 = y; } }
+            if (wy0 > 0 && !modern && !(o.kind.group == 1 && d == Dir.NORTH && l == 0)) {
+                if (wy0 > l * H + 1 && b.free(ox, wy0 - 1, oz) && b.free(ox, wy0, oz)) { b.set(ox, wy0 - 1, oz, wood != null ? wood + "_trapdoor" + wd + ",open=false,half=top]" : trim + "_slab[type=top]"); if (r.chance(max ? .75 : .4)) b.set(ox, wy0, oz, r.chance(.45) ? "potted_" + potted() : wy1 > wy0 ? leaf() : "potted_" + r.pick("fern", "azure_bluet", "red_tulip")); }
+                if (wy1 + 1 <= ty && b.free(ox, wy1 + 1, oz)) b.set(ox, wy1 + 1, oz, trim + "_stairs[facing=" + in1 + "]");
+                if (wood != null) for (int t = -1; t <= 1; t += 2) { int sx = x + (d.dx == 0 ? t : 0), sz = z + (d.dx == 0 ? 0 : t); String side = b.get(sx, wy0, sz); if (out(sx, sz, l) != d || side == null || side.contains("pane") || side.contains("door")) continue; for (int y = wy0; y <= wy1; y++) b.setIfEmpty(sx + d.dx, y, sz + d.dz, wood + "_trapdoor" + wd + ",open=true,half=bottom]"); }
+            }
+            // pillars that stand out from the wall
+            if (pillars && l == 0 && !nearDoor && d != Dir.NORTH | o.kind.group != 1 && Math.floorMod(along - (d.dx == 0 ? q[0] : q[1]), pillarStep) == 0) {
+                int hgt = 0; while (in(x, z, hgt / H) && hgt < maxF * H) hgt += H; boolean ok = true; for (int y = 1; y < hgt; y++) { String v = b.get(x, y, z); if (v == null || v.contains("pane") || v.contains("door") || !b.free(ox, y, oz) && !String.valueOf(b.get(ox, y, oz)).contains("trapdoor") && !String.valueOf(b.get(ox, y, oz)).startsWith("#plant")) ok = false; }
+                if (ok && !b.free(ox, hgt, oz) || ok && maxF * H == hgt && wings.get(0).roof == FLAT) { for (int y = 2; y < hgt; y++) b.set(ox, y, oz, log(post, "y")); b.set(ox, 1, oz, Style.mix(base, ox, 1, oz)); b.set(ox, 0, oz, Style.mix(base, ox, 0, oz)); b.foot(ox, oz); continue; }
+            }
+            if (brackets && topL && Math.floorMod(along, every) == 0 && !b.free(ox, ty, oz) && b.free(ox, ty - 1, oz)) b.set(ox, ty - 1, oz, trim + "_stairs[facing=" + in1 + ",half=top]");
+            if (!modern && r.chance(max ? .10 : .05) && st.name.matches("Plains|Taiga|Medieval|Elven|Swamp|Jungle|Castle|Gothic|Mediterranean|Pale garden") && !nearDoor) { int h = r.in(1, 3); for (int y = l * H + 1; y <= l * H + h; y++) { String wb = b.get(x, y, z); if (wb != null && !wb.contains("pane") && (l > 0 || y > 1)) b.setIfEmpty(ox, y, oz, leaf()); } }
+        }
+        if (!st.light.equals("sea_lantern")) for (Dir d : new Dir[]{Dir.NORTH, Dir.SOUTH, Dir.EAST, Dir.WEST}) for (Wing g : wings) { // bracket lanterns
+            if (lamps <= 0 || g.dormer) break; int x = d.dx == 0 ? (r.chance(.5) ? g.x0 : g.x1) : d.dx > 0 ? g.x1 : g.x0, z = d.dz == 0 ? (r.chance(.5) ? g.z0 : g.z1) : d.dz > 0 ? g.z1 : g.z0, ox = x + d.dx, oz = z + d.dz;
+            if (in(ox, oz, 0) || !b.free(ox, 3, oz) || !b.free(ox, 2, oz) || b.free(x, 3, z)) continue; b.set(ox, 3, oz, fence + "_fence"); b.set(ox, 2, oz, st.light + "[hanging=true]"); lamps--; }
+    }
+    private String clutter() { switch (r.i(8)) { case 0: return "barrel[facing=up]"; case 1: return Building.log(post, r.pick("x", "z")); case 2: return "composter"; case 3: return "hay_block[axis=y]"; case 4: return "potted_" + potted(); case 5: return "cauldron"; default: return leaf(); } }
+
     /** Front yard: bushes, flowers, fence. */
     private void garden() {
-        int[] e = ext(); String[] fl = st.flowers.split(","); double dens = r.d(.1, .5);
-        boolean yard = o.kind.group == 0 && r.chance(.45) && o.kind != Kind.TOWNHOUSE; int m = 3;
+        int[] e = ext(); String[] fl = st.flowers.split(","); double dens = r.d(.1, .5) * new double[]{.2, .6, 1, 1.3, 1.6}[det()];
+        boolean yard = o.kind.group == 0 && r.d() < new double[]{0, .3, .45, .7, .95}[det()] && o.kind != Kind.TOWNHOUSE; int m = 3;
         for (int x = e[0] - 1; x <= e[2] + 1; x++) for (int z = e[1] - 1; z <= e[3] + 1; z++) {
             if (in(x, z, 0) || b.isFoot(x, z) || Math.abs(x - b.doorX) <= 1 && z < b.doorZ) continue;
             boolean near = false; for (Dir d : Dir.ALL) if (in(x + d.dx, z + d.dz, 0)) near = true;
@@ -608,6 +663,10 @@ public final class Building {
             int x0 = e[0] - 2, x1 = e[2] + 2, z0 = Math.min(e[1], b.doorZ) - m;
             for (int x = x0; x <= x1; x++) yardPost(x, z0, x == b.doorX); 
             for (int z = z0 + 1; z <= e[1] + 1; z++) { yardPost(x0, z, false); yardPost(x1, z, false); }
+            if (o.detail > 2) { // front garden: lamps by the gate, path and flower beds
+                for (int t = -1; t <= 1; t += 2) { b.setIfNone(b.doorX + t, 2 - b.raise, z0, "#plant2:" + (st.light.equals("sea_lantern") ? "sea_lantern" : st.light)); }
+                for (int x = x0 + 1; x < x1; x++) for (int z = z0 + 1; z < e[1]; z++) if (Math.abs(x - b.doorX) > 1 && !b.isFoot(x, z)) { double q = r.d(), k = o.detail > 3 ? 1.5 : 1; if (z == z0 + 1 && q < .5 * k) b.setIfNone(x, 1 - b.raise, z, "#plant:" + (o.detail > 3 && q < .2 ? leaf() : r.pick(fl))); else if (q < .16 * k) b.setIfNone(x, 1 - b.raise, z, "#plant:" + (q < .03 ? clutter() : r.pick(fl))); }
+            }
         }
     }
     private void yardPost(int x, int z, boolean gate) { b.setIfNone(x, 1 - b.raise, z, "#plant:" + (gate ? fence + "_fence_gate[facing=north]" : fence + "_fence")); }

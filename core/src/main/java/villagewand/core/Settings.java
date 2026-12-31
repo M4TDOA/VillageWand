@@ -4,7 +4,7 @@ package villagewand.core;
 public final class Settings {
     public enum K {
         MODE(0, 7, 1), STYLE(0, Style.ALL.length - 1, 0), HOUSE(0, 7, 0), SHOP(0, 14, 0), LANDMARK(0, 14, 0),
-        SIZE(0, 4, 2), ROOF(0, 8, 0), FLOORS(0, 5, 0), FACING(0, 4, 0), INTERIOR(0, 1, 1), GARDEN(0, 1, 1), BLEND(0, 1, 1), REROLL(0, 1, 1),
+        SIZE(0, 4, 2), DETAIL(0, 4, 2), ROOF(0, 8, 0), FLOORS(0, 5, 0), FACING(0, 4, 0), INTERIOR(0, 1, 1), GARDEN(0, 1, 1), BLEND(0, 1, 1), REROLL(0, 1, 1),
         P_WIDTH(1, 9, 3), P_MAT(0, Routes.PATHS.length - 1, 0), P_CURVE(0, 5, 2), P_LAMPS(0, 1, 1), P_SLABS(0, 1, 1), P_CHAIN(0, 1, 1),
         R_WIDTH(3, 25, 7), R_DEPTH(1, 8, 3), R_CURVE(0, 5, 3), R_PLANTS(0, 1, 1),
         T_OP(0, Terrain.OPS.length - 1, 0), T_RADIUS(2, 32, 8), T_POWER(1, 10, 4), T_PAINT(0, Terrain.PAINT.length - 1, 0),

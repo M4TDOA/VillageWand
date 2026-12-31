@@ -7,7 +7,7 @@ import java.util.Set;
 
 /** Lays out a whole village: square, streets, plots, buildings, farms, trees and an optional wall. */
 public final class Village {
-    public static final class Opt { public int style, radius = 40, density = 3, houseSize = 2; public boolean shops = true, farms = true, walls, trees = true, interior = true, mixed; public long seed; }
+    public static final class Opt { public int style, radius = 40, density = 3, houseSize = 2, detail = 2; public boolean shops = true, farms = true, walls, trees = true, interior = true, mixed; public long seed; }
     private final Plan p; private final Opt o; private final Rng r; private final int cx, cy, cz; private final Set<Long> taken = new HashSet<>(), road = new HashSet<>(); private final Style st; private final String mix; public int count;
     private Village(Plan p, int x, int y, int z, Opt o) { this.p = p; this.o = o; cx = x; cy = y; cz = z; r = new Rng(o.seed); st = Style.ALL[o.style]; mix = r.pick(st.path); }
 
@@ -36,7 +36,7 @@ public final class Village {
         for (int[] s : spots) {
             Kind kd; if (!queue.isEmpty()) kd = queue.get(0); else { double q = r.d(); double far = s[3] / (double) o.radius; kd = far > .7 && !mill && o.farms ? Kind.WINDMILL : far > .6 && q < .14 && o.farms ? Kind.BARN : far > .75 && tower > 0 ? Kind.WATCHTOWER : q < .22 ? Kind.COTTAGE : q < .5 ? Kind.HOUSE : q < .62 ? Kind.FARMHOUSE : q < .78 ? (far < .5 ? Kind.TOWNHOUSE : Kind.LONGHOUSE) : q < .86 && far < .7 ? Kind.MANOR : Kind.HOUSE; }
             int size = kd == Kind.TOWNHALL || kd == Kind.CHURCH ? Math.min(3, 1 + o.radius / 30) : Math.max(0, Math.min(4, o.houseSize + r.in(-1, 1))); if (kd == Kind.WATCHTOWER || kd == Kind.WINDMILL) size = r.in(0, 1);
-            for (int t = 0; t < 3 && size >= 0; t++, size--) { Building.Opt q = new Building.Opt(kd, style(), size, r.next()); q.interior = o.interior; if (put(q, s[0], py, s[1], Dir.ALL[s[2]], false, false)) { count++; if (!queue.isEmpty()) queue.remove(0); if (kd == Kind.WINDMILL) mill = true; if (kd == Kind.WATCHTOWER) tower--; break; } }
+            for (int t = 0; t < 3 && size >= 0; t++, size--) { Building.Opt q = new Building.Opt(kd, style(), size, r.next()); q.interior = o.interior; q.detail = o.detail; if (put(q, s[0], py, s[1], Dir.ALL[s[2]], false, false)) { count++; if (!queue.isEmpty()) queue.remove(0); if (kd == Kind.WINDMILL) mill = true; if (kd == Kind.WATCHTOWER) tower--; break; } }
         }
         if (o.farms) for (int i = 0, made = 0; i < 80 && made < 1 + o.radius / 12; i++) { double a = r.d(0, 6.28), d = r.d(.55, .98) * o.radius; int x = (int) (cx + Math.cos(a) * d), z = (int) (cz + Math.sin(a) * d); if (put(new Building.Opt(r.chance(.85) ? Kind.FARM : Kind.GARDEN, o.style, r.i(3), r.next()), x, py, z, Dir.of(cx - x, cz - z), false, false)) made++; }
         for (int i = 0; i < streets.size(); i++) lamps(streets.get(i), py, i < main ? 2 : 1.5);

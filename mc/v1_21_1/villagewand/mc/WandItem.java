@@ -10,5 +10,4 @@ import net.minecraft.world.level.Level;
 public final class WandItem extends Item {
     public WandItem(Properties p) { super(p); }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { ItemStack s = player.getItemInHand(hand); Wand.use(level, player, s); return InteractionResultHolder.sidedSuccess(s, level.isClientSide); }
-    @Override public boolean isFoil(ItemStack s) { return true; }
 }

@@ -53,7 +53,7 @@ final class Interior {
     }
     private static final String[] BED = {"chest[facing=F]", "bookshelf", "barrel[facing=up]^potted_azure_bluet", "crafting_table", "bookshelf^bookshelf"};
 
-    static void furnish(Blueprint b, Style st, Rng r, Kind kind, int size, boolean[][][] in, int maxF, String floor, String post, String trim, String fence, String colors) {
+    static void furnish(Blueprint b, Style st, Rng r, Kind kind, int size, boolean[][][] in, int maxF, String floor, String post, String trim, String fence, String colors, int detail) {
         String[] cols = colors.split(","); int H = Building.H; String col = r.pick(cols);
         for (int l = 0; l < maxF; l++) {
             List<int[]> wallCells = new ArrayList<>(), all = new ArrayList<>();
@@ -72,7 +72,7 @@ final class Interior {
                 if (!b.free(c[0], y, c[1]) || !b.free(fx, y, fz) || !in[fx + 24][fz + 24][l] || l == 0 && Math.abs(fx - b.doorX) <= 1 && fz - b.doorZ <= 2) continue;
                 b.set(c[0], y, c[1], col + "_bed[facing=" + w.id() + ",part=head]"); b.set(fx, y, fz, col + "_bed[facing=" + w.id() + ",part=foot]"); beds--; b.beds++;
             }
-            String[] items = l == 0 ? work(kind) : BED; int k = 0, max = Math.max(items.length, (int) (wallCells.size() * (kind == Kind.LIBRARY || kind == Kind.WAREHOUSE ? .8 : .45)));
+            String[] items = l == 0 ? work(kind) : BED; int k = 0, max = Math.max(detail == 0 ? 3 : items.length, (int) (wallCells.size() * (kind == Kind.LIBRARY || kind == Kind.WAREHOUSE ? .8 : .2 + detail * .13)));
             if (l > 0 && kind == Kind.LIBRARY) items = work(kind);
             if (kind == Kind.CHURCH) items = new String[0];
             for (int[] c : wallCells) {

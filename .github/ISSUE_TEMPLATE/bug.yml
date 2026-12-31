@@ -1,0 +1,19 @@
+name: Bug report
+description: Something did not work or looks wrong
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: { label: Minecraft version and loader, placeholder: "1.21.1, NeoForge" }
+    validations: { required: true }
+  - type: input
+    id: mod
+    attributes: { label: Village Wand version, placeholder: "1.0.0" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: For a building that looks wrong, include its style, type and size, and a screenshot. }
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes: { label: Log or crash report, description: "logs/latest.log or the file in crash-reports", render: text }
