@@ -49,6 +49,9 @@ public final class Building {
         r = new Rng(o.seed * 31 + o.kind.ordinal() * 7919L + o.size * 104729L + st.name.hashCode());
     }
     public static Blueprint generate(Opt o) { return new Building(o).run(); }
+    /** Asks early, with only walls and door in place, whether the building is worth finishing; returns null if not. */
+    static Blueprint generate(Opt o, java.util.function.Predicate<Blueprint> fits) { Building b = new Building(o); b.fits = fits; return b.run(); }
+    private java.util.function.Predicate<Blueprint> fits;
 
     private Blueprint run() {
         // draw several palettes and keep the one whose parts stand apart from each other
@@ -85,6 +88,7 @@ public final class Building {
         gableFill(roofCells);
         openings();
         doorX0 = b.doorX; doorZ0 = b.doorZ; b.innerZ = b.doorZ;
+        if (fits != null && !fits.test(b)) return null;
         if (fo > 0) relief();
         if (o.kind != Kind.CHURCH && !st.name.equals("Modern") && o.kind != Kind.BARN && o.kind != Kind.STABLE && o.kind != Kind.WAREHOUSE) chimneys();
         if (o.detail > 0 || o.kind.group == 1) porch();
@@ -247,7 +251,8 @@ public final class Building {
         return d;
     }
     private boolean[][][] mask0() { // [x+OFF][z+OFF][level]
-        boolean[][][] m = new boolean[SPAN][SPAN][maxF]; int[] e = ext();
+        boolean[][][] m = new boolean[SPAN][][]; int[] e = ext(); boolean[] none = new boolean[maxF]; boolean[][] empty = new boolean[SPAN][]; java.util.Arrays.fill(empty, none); java.util.Arrays.fill(m, empty); // unused cells share one array
+        for (int x = e[0]; x <= e[2]; x++) { boolean[][] row = m[x + OFF] = empty.clone(); for (int z = e[1]; z <= e[3]; z++) row[z + OFF] = new boolean[maxF]; }
         for (int x = e[0]; x <= e[2]; x++) for (int z = e[1]; z <= e[3]; z++) for (int l = 0; l < maxF; l++) m[x + OFF][z + OFF][l] = in(x, z, l) && !edge(x, z, l);
         return m;
     }

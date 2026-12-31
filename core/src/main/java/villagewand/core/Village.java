@@ -62,8 +62,14 @@ public final class Village {
     private void mark(int x, int z, int m) { for (int i = -m; i <= m; i++) for (int j = -m; j <= m; j++) taken.add(Plan.key(x + i, 0, z + j)); }
     private boolean clear(int x, int z, int m) { for (int i = -m; i <= m; i++) for (int j = -m; j <= m; j++) if (taken.contains(Plan.key(x + i, 0, z + j)) || built.contains(Plan.key(x + i, 0, z + j))) return false; return true; }
 
+    private boolean cellFits(int x, int z, int y, boolean onSquare) {
+        if (built.contains(Plan.key(x, 0, z))) return false; if (onSquare) return true; if (taken.contains(Plan.key(x, 0, z)) || road.contains(Plan.key(x, 0, z)) || Math.hypot(x - cx, z - cz) > o.radius + (o.walls ? 1 : 8)) return false;
+        int g = p.ground(x, z, y); return !p.water(x, z, g) && p.natural(x, g, z);
+    }
     private boolean put(Building.Opt q, int x, int y, int z, Dir f, boolean onSquare, boolean force) {
-        q.parts = o.parts; Blueprint b = Building.generate(q); List<int[]> cs = Placer.cells(b, x, z, f); int lo = 1 << 30, hi = -(1 << 30);
+        q.parts = o.parts; Blueprint b = Building.generate(q, d -> { // a porch can still move the door up to 3 blocks forward: only judge cells that are covered either way
+            for (Long k : d.foot) { int lx = Plan.kx(k), lz = Plan.kz(k); boolean sure = true; for (int s = 1; s <= 3 && sure; s++) sure = d.isFoot(lx, lz - s); if (!sure) continue; int ox = lx - d.doorX, oz = lz - d.doorZ + 1; if (!cellFits(x + Placer.rx(ox, oz, f), z + Placer.rz(ox, oz, f), y, onSquare)) return false; }
+            return true; }); if (b == null) return false; List<int[]> cs = Placer.cells(b, x, z, f); int lo = 1 << 30, hi = -(1 << 30);
         for (int[] c : cs) { for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { long k = Plan.key(c[0] + i, 0, c[1] + j); if (built.contains(k) || !onSquare && taken.contains(k) && (i == 0 && j == 0 || road.contains(k) && !b.isFoot(0, 0))) return false; if (!onSquare && road.contains(k) && i == 0 && j == 0) return false; }
             if (!onSquare && Math.hypot(c[0] - cx, c[1] - cz) > o.radius + (o.walls ? 1 : 8)) return false; int g = p.ground(c[0], c[1], y); if (!onSquare && (p.water(c[0], c[1], g) || !p.natural(c[0], g, c[1]))) return false; lo = Math.min(lo, g); hi = Math.max(hi, g); }
         if (hi - lo > (b.soft ? 3 : 5 + q.size)) return false;

@@ -1,8 +1,8 @@
 package villagewand.mc;
 
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -14,7 +14,8 @@ import villagewand.core.WorldView;
 
 /** Lets the engine read a Minecraft level, and turns engine block names into block states. */
 public final class WorldAdapter implements WorldView {
-    private static final Map<Block, String> IDS = new IdentityHashMap<>();
+    // the server and the menu preview use these from different threads
+    private static final Map<Block, String> IDS = new ConcurrentHashMap<>();
     private static final Map<String, BlockState> STATES = new HashMap<>();
     private final Level level;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -28,7 +29,7 @@ public final class WorldAdapter implements WorldView {
     @Override public int maxY() { return Compat.minY(level) + level.getHeight(); }
 
     /** Falls back to an older or similar block when this version lacks one; null when nothing fits. */
-    public static BlockState state(Level level, String s) {
+    public static synchronized BlockState state(Level level, String s) {
         if (STATES.containsKey(s)) return STATES.get(s);
         BlockState r = parse(level, s);
         if (r == null) { String a = villagewand.core.Blocks.alternative(s); if (a != null) r = parse(level, a); }
