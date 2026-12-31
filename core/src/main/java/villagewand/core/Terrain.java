@@ -9,7 +9,7 @@ public final class Terrain {
     public static final String[] OPS = {"Raise", "Lower", "Smooth", "Flatten", "Hills", "Mountain", "Terraces", "Valley", "Lake", "Island", "Paint", "Clear plants"};
     public static final String[] OP_ICONS = {"grass_block", "iron_shovel", "sand", "smooth_stone_slab", "moss_block", "stone", "oak_stairs", "pointed_dripstone", "water_bucket", "lily_pad", "brush", "shears"};
     public static final String[] PAINT = {"Match style", "Grass", "Forest floor", "Sand", "Red sand", "Stone", "Mossy rock", "Snow", "Gravel", "Mud", "Moss", "Badlands", "Nether", "Deepslate"};
-    public static final String[] PAINT_ICONS = {"compass", "grass_block", "podzol", "sand", "red_sand", "stone", "mossy_cobblestone", "snow_block", "gravel", "mud", "moss_block", "orange_terracotta", "netherrack", "deepslate"};
+    public static final String[] PAINT_ICONS = {"auto", "grass_block", "podzol", "sand", "red_sand", "stone", "mossy_cobblestone", "snow_block", "gravel", "mud", "moss_block", "orange_terracotta", "netherrack", "deepslate"};
     private static final String[] PAINT_MIX = {"", "grass_block", "podzol,grass_block,coarse_dirt,podzol,rooted_dirt", "sand", "red_sand", "stone,stone,andesite,stone,cobblestone", "mossy_cobblestone,stone,moss_block,andesite", "snow_block",
             "gravel,gravel,stone,coarse_dirt", "mud,mud,packed_mud,clay", "moss_block,moss_block,grass_block", "red_sand,orange_terracotta,terracotta,red_sand", "netherrack,netherrack,soul_soil,blackstone", "deepslate,cobbled_deepslate,tuff"};
 

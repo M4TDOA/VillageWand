@@ -12,7 +12,7 @@ import java.util.Set;
 public final class Routes {
     private Routes() {}
     public static final String[] PATHS = {"Match style", "Dirt path", "Gravel", "Cobblestone", "Stone brick", "Brick", "Sandstone", "Planks", "Coarse dirt", "Deepslate", "Mossy stone", "Quartz", "Blackstone"};
-    public static final String[] PATH_ICONS = {"compass", "dirt_path", "gravel", "cobblestone", "stone_bricks", "bricks", "sandstone", "spruce_planks", "coarse_dirt", "deepslate_bricks", "mossy_cobblestone", "quartz_block", "polished_blackstone_bricks"};
+    public static final String[] PATH_ICONS = {"auto", "dirt_path", "gravel", "cobblestone", "stone_bricks", "bricks", "sandstone", "spruce_planks", "coarse_dirt", "deepslate_bricks", "mossy_cobblestone", "quartz_block", "polished_blackstone_bricks"};
     static final String[] PATH_MIX = {"", "dirt_path", "gravel,gravel,dirt_path,andesite", "cobblestone,cobblestone,andesite,gravel,stone", "stone_bricks,stone_bricks,cracked_stone_bricks,andesite,cobblestone", "bricks,bricks,granite,terracotta", "smooth_sandstone,sandstone,cut_sandstone",
             "spruce_planks,spruce_planks,oak_planks", "coarse_dirt,dirt_path,rooted_dirt,coarse_dirt", "deepslate_bricks,cobbled_deepslate,deepslate_tiles", "mossy_cobblestone,moss_block,cobblestone,mossy_stone_bricks", "smooth_quartz,calcite,polished_diorite", "polished_blackstone_bricks,blackstone,basalt"};
 
@@ -33,6 +33,19 @@ public final class Routes {
         Noise nz = new Noise(seed); int n = raw.size(); List<double[]> out = new ArrayList<>(); int win = 4; double off = (seed & 1023) * .37;
         for (int i = 0; i < n; i++) { double sx = 0, sz = 0; int k = 0; int ww = Math.min(win, Math.min(i, n - 1 - i)); for (int j = i - ww; j <= i + ww; j++) { sx += raw.get(j)[0]; sz += raw.get(j)[1]; k++; } double px = sx / k, pz = sz / k;
             double[] a = raw.get(Math.max(0, i - 3)), b = raw.get(Math.min(n - 1, i + 3)); double tx = b[0] - a[0], tz = b[1] - a[1], L = Math.max(1e-6, Math.hypot(tx, tz)), fade = Math.min(1, Math.min(i, n - 1 - i) / 10.0), wob = nz.fbm(i / 22.0 + off, off, 2) * curve * 2.2 * fade; out.add(new double[]{px - tz / L * wob, pz + tx / L * wob}); }
+        return out;
+    }
+    /** A center line through all points: long gaps find their own way over the land, close points are followed as drawn. */
+    static List<double[]> through(Plan p, List<int[]> pts, double curve, boolean avoidWater, long seed) {
+        List<double[]> all = new ArrayList<>(); boolean clicked = false;
+        for (int i = 1; i < pts.size(); i++) {
+            int[] a = pts.get(i - 1), b = pts.get(i); double len = Math.hypot(b[0] - a[0], b[2] - a[2]); List<double[]> part;
+            if (len > 14) clicked = true; if (len > 14) part = route(p, a[0], a[1], a[2], b[0], b[1], b[2], curve, avoidWater, seed + b[0] * 31L + b[2]);
+            else { part = new ArrayList<>(); int n = (int) Math.max(1, Math.ceil(len)); for (int k = 0; k <= n; k++) part.add(new double[]{a[0] + (b[0] - a[0]) * (double) k / n, a[2] + (b[2] - a[2]) * (double) k / n}); }
+            for (int k = all.isEmpty() ? 0 : 1; k < part.size(); k++) all.add(part.get(k));
+        }
+        if (pts.size() == 2) return all; int n = all.size(), win = clicked ? 5 + (int) (curve * 2) : 4; List<double[]> out = new ArrayList<>(); // rounds the corners where parts meet
+        for (int i = 0; i < n; i++) { int w = Math.min(win, Math.min(i, n - 1 - i)); double x = 0, z = 0; for (int j = i - w; j <= i + w; j++) { x += all.get(j)[0]; z += all.get(j)[1]; } out.add(new double[]{x / (2 * w + 1), z / (2 * w + 1)}); }
         return out;
     }
     private static void height(Plan p, int[] h, byte[] bad, int w, int minX, int minZ, int n, int hint) { if (h[n] != Integer.MIN_VALUE) return; int x = minX + n % w, z = minZ + n / w; int g = p.ground(x, z, hint); if (p.water(x, z, g)) { bad[n] = 1; while (p.kind(x, g + 1, z) == Blocks.FLUID) g++; } else if (!p.natural(x, g, z)) bad[n] = 2; h[n] = g; }
@@ -64,9 +77,9 @@ public final class Routes {
     static int index(Style s) { for (int i = 0; i < Style.ALL.length; i++) if (Style.ALL[i] == s) return i; return 0; }
 
     /** Carve a river from one point to another; water only ever steps down. */
-    static void river(Plan p, int x0, int y0, int z0, int x1, int y1, int z1, double width, int depth, double curve, boolean plants, long seed) {
-        int a = p.ground(x0, z0, y0), b = p.ground(x1, z1, y1); if (b > a) { int t = x0; x0 = x1; x1 = t; t = z0; z0 = z1; z1 = t; t = y0; y0 = y1; y1 = t; }
-        List<double[]> pts = route(p, x0, y0, z0, x1, y1, z1, curve, false, seed); int n = pts.size(); Noise nz = new Noise(seed); int[] lv = new int[n]; int run = Integer.MAX_VALUE, last = y0; double half = width / 2;
+    static void river(Plan p, List<int[]> line, double width, int depth, double curve, boolean plants, long seed) {
+        int[] s0 = line.get(0), s1 = line.get(line.size() - 1); if (p.ground(s1[0], s1[2], s1[1]) > p.ground(s0[0], s0[2], s0[1])) { line = new ArrayList<>(line); java.util.Collections.reverse(line); } int y0 = line.get(0)[1];
+        List<double[]> pts = through(p, line, curve, false, seed); int n = pts.size(); Noise nz = new Noise(seed); int[] lv = new int[n]; int run = Integer.MAX_VALUE, last = y0; double half = width / 2;
         for (int i = 0; i < n; i++) { double[] c = pts.get(i); int lo = Integer.MAX_VALUE; for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) { int x = (int) Math.round(c[0] + k * half * .8), z = (int) Math.round(c[1] + j * half * .8); int g = p.ground(x, z, last); if (p.water(x, z, g)) while (p.kind(x, g + 1, z) == Blocks.FLUID) g++; lo = Math.min(lo, g); } last = lo; run = Math.min(run, lo); lv[i] = run; }
         int R = (int) Math.ceil(half * 1.4) + 6; Map<Long, double[]> near = new HashMap<>();
         for (int i = 0; i < n; i++) { double px = pts.get(i)[0], pz = pts.get(i)[1], wv = 1 + nz.at(i / 9.0, 3.3) * .35; for (int x = (int) Math.floor(px) - R; x <= px + R; x++) for (int z = (int) Math.floor(pz) - R; z <= pz + R; z++) { double d = Math.hypot(x - px, z - pz) / wv; long k = Plan.key(x, 0, z); double[] c = near.get(k); if (c == null || d < c[0]) near.put(k, new double[]{d, i}); } }

@@ -5,7 +5,7 @@ public final class Trees {
     private Trees() {}
     public static final String[] TYPES = {"auto", "oak", "birch", "spruce", "big_spruce", "jungle", "acacia", "dark_oak", "cherry", "mangrove", "willow", "palm", "cypress", "olive", "azalea", "pale_oak", "crimson", "warped", "dead", "cactus", "bush"};
     public static final String[] LABELS = {"Match style", "Oak", "Birch", "Spruce", "Giant spruce", "Jungle", "Acacia", "Dark oak", "Cherry", "Mangrove", "Willow", "Palm", "Cypress", "Olive", "Azalea", "Pale oak", "Crimson", "Warped", "Dead tree", "Cactus", "Bush"};
-    public static final String[] ICONS = {"compass", "oak_sapling", "birch_sapling", "spruce_sapling", "spruce_log", "jungle_sapling", "acacia_sapling", "dark_oak_sapling", "cherry_sapling", "mangrove_propagule", "vine", "jungle_leaves", "spruce_leaves", "oak_leaves", "flowering_azalea", "birch_leaves", "crimson_fungus", "warped_fungus", "dead_bush", "cactus", "fern"};
+    public static final String[] ICONS = {"auto", "oak_sapling", "birch_sapling", "spruce_sapling", "spruce_log", "jungle_sapling", "acacia_sapling", "dark_oak_sapling", "cherry_sapling", "mangrove_propagule", "vine", "jungle_leaves", "spruce_leaves", "oak_leaves", "flowering_azalea", "birch_leaves", "crimson_fungus", "warped_fungus", "dead_bush", "cactus", "fern"};
 
     static String wood(String t) {
         switch (t) {

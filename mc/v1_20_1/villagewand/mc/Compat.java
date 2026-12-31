@@ -37,6 +37,8 @@ public final class Compat {
     private static final String TAG = "VillageWand";
     public static String getCfg(ItemStack s) { return s.hasTag() ? s.getTag().getString(TAG) : ""; }
     public static void setCfg(ItemStack s, String v) { s.getOrCreateTag().putString(TAG, v); }
+    /** One steady, colored dot of an outline, visible from far away. Client only. */
+    public static void dot(Level l, int rgb, float size, double x, double y, double z) { l.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f), size), true, x, y, z, 0, 0, 0); }
     public static void overlay(Player p, String t) { p.displayClientMessage(Component.literal(t), true); }
     /** The sound and dust of a block being placed or broken by hand. */
     public static void effect(ServerLevel l, BlockPos p, BlockState s, boolean broken, boolean sound) {
@@ -47,7 +49,16 @@ public final class Compat {
     /** Client side helpers, kept apart so a dedicated server never loads them. */
     public static void setScreen(Object s) { Client.setScreen(s); }
     public static void command(String c) { Client.command(c); }
+    /** 1 while Ctrl+Z is down, 2 for Ctrl+Y or Ctrl+Shift+Z, otherwise 0. Cmd on a Mac. */
+    public static int shortcut() { return Client.shortcut(); }
+    /** Arrow key that is down: 1 up, 2 down, 3 right, 4 left, otherwise 0. */
+    public static int arrow() { return Client.down(com.mojang.blaze3d.platform.InputConstants.KEY_UP) ? 1 : Client.down(com.mojang.blaze3d.platform.InputConstants.KEY_DOWN) ? 2 : Client.down(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT) ? 3 : Client.down(com.mojang.blaze3d.platform.InputConstants.KEY_LEFT) ? 4 : 0; }
     private static final class Client {
+        static boolean down(int k) { return com.mojang.blaze3d.platform.InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), k); }
+        static int shortcut() {
+            if (!Screen.hasControlDown()) return 0; boolean z = down(com.mojang.blaze3d.platform.InputConstants.KEY_Z);
+            return down(com.mojang.blaze3d.platform.InputConstants.KEY_Y) || z && Screen.hasShiftDown() ? 2 : z ? 1 : 0;
+        }
         static void setScreen(Object s) { Minecraft.getInstance().setScreen((Screen) s); }
         static void command(String c) { if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.connection.sendCommand(c); }
     }

@@ -1,0 +1,38 @@
+name: release
+# Run by hand from the Actions tab: builds every version and publishes them as a GitHub release.
+on:
+  workflow_dispatch:
+    inputs:
+      beta: { description: "Mark as a pre-release", type: boolean, default: false }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { target: [fabric-1.20.1, fabric-1.21.1, fabric-26.4.1, forge-1.20.1, neoforge-1.21.1, neoforge-26.4.1] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17\n21\n25" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.9.4 }
+      - run: gradle -p builds/${{ matrix.target }} build --stacktrace
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.target }}", path: "builds/${{ matrix.target }}/build/libs/villagewand-${{ matrix.target }}-*.jar", if-no-files-found: error }
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: jars, merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}", BETA: "${{ inputs.beta }}" }
+        run: |
+          v=$(tr -d '[:space:]' < VERSION)
+          rm -f jars/*-sources.jar jars/*-dev.jar; ls -l jars
+          for t in fabric-1.20.1 fabric-1.21.1 fabric-26.4.1 forge-1.20.1 neoforge-1.21.1 neoforge-26.4.1; do test -f "jars/villagewand-$t-$v.jar"; done
+          awk -v v="## $v" '$0 == v {p = 1; next} /^## / {p = 0} p' CHANGELOG.md > notes.md
+          flag=""; if [ "$BETA" = true ]; then flag="--prerelease"; fi
+          gh release create "v$v" jars/villagewand-*-"$v".jar --target "$GITHUB_SHA" --title "Village Wand $v" --notes-file notes.md $flag

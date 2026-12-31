@@ -4,18 +4,15 @@
 
 ## What it does
 
-- **Whole villages:** a square, streets, houses, shops, farms, lamps and trees in one click, with an optional wall
+- **Whole villages in one click:** a square, streets, houses, shops, farms and trees, with an optional town wall
 - **18 styles:** Plains, Taiga, Desert, Savanna, Snowy, Medieval, Nordic, Japanese, Mediterranean, Gothic, Swamp, Jungle, Modern, Elven, Steampunk, Nether, Castle and Pale garden
-- **35 kinds of builds in 5 sizes:** 7 houses, 14 shops and 14 landmarks such as churches, windmills, watchtowers and wells, furnished inside
+- **35 kinds of builds:** 7 houses, 14 shops and 14 landmarks such as churches, windmills and wells, in 5 sizes and 5 levels of detail
 - **Millions of variations:** buildings are generated from a seed, not picked from templates
-- **Details slider:** from simple houses to lavish ones with pillars, framed windows, flower boxes and gardens
-- **Your own colors:** choose the walls, roof, frame, trim, door, windows, base and fabric, or let them match the style
-- **Grid building:** snap pieces together, join them into one building and stack storeys, or turn the grid off to build freely
-- **Building animation:** blocks go up layer by layer with vanilla sounds and particles
-- **Paths and rivers:** click from point to point; paths climb hills and bridge water
-- **Terrain brushes:** raise, lower, smooth, flatten, hills, mountains, terraces, valleys, lakes, islands and ground painting
-- **20 kinds of trees**, each grown differently
-- **Live preview, undo and redo**
+- **Your own colors:** choose the walls, roof, frame, trim, door, windows, base and fabric
+- **Grid building:** snap pieces together, stack floors and take them apart again
+- **Paths and rivers:** draw them by hand or click from point to point, then adjust them live with the arrow keys
+- **Terrain brushes and 20 kinds of trees**
+- **Live preview, building animation, undo and redo**
 
 Everything is made of vanilla blocks, so your world stays intact if you remove the mod.
 
@@ -24,10 +21,10 @@ Everything is made of vanilla blocks, so your world stays intact if you remove t
 ## How to use it
 
 1. In Creative mode, take the Village Wand from the Tools tab, or type `/villagewand give`.
-2. Sneak + right-click to open the menu.
+2. Sneak + right-click to open the menu. Pick a tool and a style.
 3. Aim up to 128 blocks away and right-click to build. Hold right-click with a terrain brush.
 
-Undo and Redo are in the menu, or type `/villagewand undo`.
+Press Ctrl+Z to undo and Ctrl+Y to redo while holding the wand.
 
 ## Good to know
 

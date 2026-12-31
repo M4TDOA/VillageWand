@@ -8,8 +8,10 @@ public final class Raster {
     private Raster() {}
     public interface Source { String get(int x, int y, int z); }
 
-    public static int[] blueprint(Blueprint b, int w, int h, double yaw, int background) {
-        int[] q = b.bounds(false); return render((x, y, z) -> { String s = b.get(x, y, z); if (s != null) return s.startsWith("#plant") ? s.substring(s.indexOf(':') + 1) : s; return y == -b.raise && x >= q[0] - 1 && x <= q[2] + 1 && z >= q[1] - 1 && z <= q[3] + 1 ? "grass_block" : y < 0 && y > -b.raise && b.isFoot(x, z) ? (b.stilts ? null : Blocks.id(Style.mix(b.baseMix, x, y, z))) : null; }, q[0] - 1, -b.raise, q[1] - 1, q[2] + 2, q[4] + 1, q[3] + 2, w, h, yaw, .56, background);
+    public static int[] blueprint(Blueprint b, int w, int h, double yaw, int background) { return blueprint(b, w, h, yaw, background, 0); }
+    /** With a cell size, the ground shows the building grid as a checkerboard. */
+    public static int[] blueprint(Blueprint b, int w, int h, double yaw, int background, int cell) {
+        int[] q = b.bounds(false).clone(); if (cell > 0) { q[0] = Math.min(q[0], -4); q[1] = Math.min(q[1], -4); q[2] += 3; q[3] += 3; } return render((x, y, z) -> { String s = b.get(x, y, z); if (s != null) return s.startsWith("#plant") ? s.substring(s.indexOf(':') + 1) : s; return y == -b.raise && x >= q[0] - 1 && x <= q[2] + 1 && z >= q[1] - 1 && z <= q[3] + 1 ? (cell > 0 && (Math.floorDiv(x, cell) + Math.floorDiv(z, cell) & 1) != 0 ? "moss_block" : "grass_block") : y < 0 && y > -b.raise && b.isFoot(x, z) ? (b.stilts ? null : Blocks.id(Style.mix(b.baseMix, x, y, z))) : null; }, q[0] - 1, -b.raise, q[1] - 1, q[2] + 2, q[4] + 1, q[3] + 2, w, h, yaw, .56, background);
     }
 
     public static int[] render(Source s, int x0, int y0, int z0, int x1, int y1, int z1, int w, int h, double yaw, double pitch, int bg) {

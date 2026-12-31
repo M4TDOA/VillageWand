@@ -37,7 +37,7 @@ public final class Jobs {
     /** Finish everything that is still being built, so the next plan sees the real world. */
     public static void flush() { while (!QUEUE.isEmpty()) step(QUEUE.peek(), Integer.MAX_VALUE, false); }
     public static int pending() { return QUEUE.size(); }
-    public static void clear() { QUEUE.clear(); PLAYERS.clear(); }
+    public static void clear() { QUEUE.clear(); PLAYERS.clear(); Lines.clear(); }
 
     public static int submit(UUID who, ServerLevel level, Plan p) { return submit(who, level, p, 0, null, null); }
     public static int submit(UUID who, ServerLevel level, Plan p, int speed, Grid grid, List<Object> gridBefore) {
@@ -67,6 +67,10 @@ public final class Jobs {
     private static void trim(Player pl) {
         int total = 0, kept = 0; for (Iterator<Edit> it = pl.undo.iterator(); it.hasNext(); ) { Edit e = it.next(); total += e.n; if (kept > 0 && (kept >= HISTORY || total > MAX_HISTORY_BLOCKS)) it.remove(); kept++; }
     }
+    /** The newest edit of a player. */
+    static Object top(UUID who) { return of(who).undo.peek(); }
+    /** Takes the newest edit back at once, without a redo entry. */
+    static void revert(UUID who) { flush(); Edit e = of(who).undo.poll(); if (e != null) { add(e, true, 0); flush(); } }
     public static boolean undo(UUID who, int speed) { flush(); Player p = of(who); if (p.undo.isEmpty()) return false; Edit e = p.undo.pop(); p.redo.push(e); add(e, true, speed); if (e.grid != null) e.grid.restore(e.gridBefore); return true; }
     public static boolean redo(UUID who, int speed) { flush(); Player p = of(who); if (p.redo.isEmpty()) return false; Edit e = p.redo.pop(); p.undo.push(e); add(e, false, speed); if (e.grid != null) e.grid.restore(e.gridAfter); return true; }
     private static void add(Edit e, boolean undo, int speed) { Job j = new Job(); j.e = e; j.undo = undo; j.villagers = new ArrayList<>(); j.perTick = rate(e.n, speed); QUEUE.add(j); }
@@ -75,7 +79,7 @@ public final class Jobs {
     /** Called at the end of every server tick. */
     public static void tick(MinecraftServer server) {
         if (server != last) { clear(); Grids.clear(); last = server; }
-        if (!Hook.hold()) work(); Hook.server(server);
+        Lines.tick(); if (!Hook.hold()) work(); Hook.server(server);
     }
     private static void work() {
         int budget = PER_TICK; while (budget > 0 && !QUEUE.isEmpty()) { Job j = QUEUE.peek(); int n = Math.min(budget, j.perTick * QUEUE.size()); step(j, n, j.perTick < PER_TICK); if (j.perTick < PER_TICK) return; budget -= n; }

@@ -6,7 +6,6 @@ import villagewand.core.Settings.K;
 public final class Tool {
     private Tool() {}
     public static final String[] MODES = {"Village", "House", "Shop", "Landmark", "Path", "River", "Terrain", "Trees"};
-    public static final String[] MODE_ICONS = {"bell", "oak_door", "emerald", "lantern", "dirt_path", "water_bucket", "grass_block", "oak_sapling"};
 
     public static Building.Opt building(Settings s) {
         int m = s.get(K.MODE), g = m - 1; Kind[] ks = Kind.group(g); int pick = s.get(g == 0 ? K.HOUSE : g == 1 ? K.SHOP : K.LANDMARK); Rng r = new Rng(s.seed() ^ 77);
@@ -34,16 +33,21 @@ public final class Tool {
                 boolean path = s.get(K.MODE) == 4; double d = Math.hypot(x - s.get(K.PX), z - s.get(K.PZ));
                 if (!s.on(K.HAS) || d > 256) { point(s, x, y, z); p.message = (path ? "Path" : "River") + " start set. Click the next point"; break; }
                 if (d < 2) { s.set(K.HAS, 0); p.message = "Start point cleared"; break; }
-                if (path) { int mat = s.get(K.P_MAT); String mix = mat == 0 ? new Rng(s.get(K.STYLE) * 31L + 5).pick(st.path) : Routes.PATH_MIX[mat];
-                    Routes.pave(p, Routes.route(p, s.get(K.PX), s.get(K.PY), s.get(K.PZ), x, y, z, s.get(K.P_CURVE), true, seed + x * 31L + z), s.get(K.PY), s.get(K.P_WIDTH), mix, st, s.on(K.P_LAMPS), s.on(K.P_SLABS), seed); }
-                else Routes.river(p, s.get(K.PX), s.get(K.PY), s.get(K.PZ), x, y, z, s.get(K.R_WIDTH), s.get(K.R_DEPTH), s.get(K.R_CURVE), s.on(K.R_PLANTS), seed + x * 31L + z);
-                p.from = new int[]{s.get(K.PX), s.get(K.PZ)}; p.message = path ? "Path built" : "River carved"; if (s.on(K.P_CHAIN)) point(s, x, y, z); else s.set(K.HAS, 0); break; }
+                line(p, s, java.util.Arrays.asList(new int[]{s.get(K.PX), s.get(K.PY), s.get(K.PZ)}, new int[]{x, y, z}));
+                p.message = path ? "Path built" : "River carved"; if (s.on(K.P_CHAIN)) point(s, x, y, z); else s.set(K.HAS, 0); break; }
             case 6: { int op = s.get(K.T_OP); Terrain.brush(p, x, y, z, op, s.get(K.T_RADIUS), s.get(K.T_POWER), s.get(K.T_PAINT), s.get(K.STYLE), seed ^ (x * 73428767L ^ z * 912931L)); p.message = Terrain.OPS[op]; break; }
             default: { Rng r = new Rng(seed ^ (x * 341873128712L + z * 132897987541L)); int n = s.get(K.TREE_COUNT), done = 0, t = s.get(K.TREE); double rad = n == 1 ? 0 : s.get(K.TREE_SPREAD);
                 for (int i = 0; i < n * 3 && done < n; i++) { double a = r.d(0, Math.PI * 2), q = Math.sqrt(r.d()) * rad; String type = t == 0 ? Trees.forStyle(s.get(K.STYLE), r) : Trees.TYPES[t]; if (Trees.plant(p, x + (int) Math.round(Math.cos(a) * q), z + (int) Math.round(Math.sin(a) * q), y, type, s.get(K.TREE_SIZE), r.next())) done++; }
                 p.message = done == 0 ? "No room for a tree here" : done == 1 ? "Tree planted" : done + " trees planted"; if (s.on(K.REROLL)) s.reroll(); }
         }
         p.settle();
+    }
+    /** Builds a path or river through all points {x, y, z}. */
+    public static void line(Plan p, Settings s, java.util.List<int[]> pts) {
+        long seed = s.seed() * 48271L + 11; Style st = Style.ALL[s.get(K.STYLE)]; int[] a = pts.get(0); p.from = new int[]{a[0], a[2]};
+        if (s.get(K.MODE) == 5) { Routes.river(p, pts, s.get(K.R_WIDTH), s.get(K.R_DEPTH), s.get(K.R_CURVE), s.on(K.R_PLANTS), seed); return; }
+        int mat = s.get(K.P_MAT); String mix = mat == 0 ? new Rng(s.get(K.STYLE) * 31L + 5).pick(st.path) : Routes.PATH_MIX[mat];
+        Routes.pave(p, Routes.through(p, pts, s.get(K.P_CURVE), true, seed), a[1], s.get(K.P_WIDTH), mix, st, s.on(K.P_LAMPS), s.on(K.P_SLABS), seed);
     }
     private static void next(Settings s) { if (s.on(K.REROLL)) s.reroll(); }
     private static void point(Settings s, int x, int y, int z) { s.set(K.HAS, 1); s.set(K.PX, x); s.set(K.PY, y); s.set(K.PZ, z); }

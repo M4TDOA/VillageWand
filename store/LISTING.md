@@ -10,7 +10,7 @@ Everything to paste or upload when publishing. Nothing here is published yet.
 | URL slug | `village-wand` |
 | Summary | Build whole villages in-game: procedural houses, shops, paths, rivers, terrain and trees from one Creative wand. |
 | Description | `store/description.md` |
-| Icon | `art/icon.png` (512 × 512) |
+| Icon | CurseForge: `store/icon-400.png` (400 × 400). Elsewhere: `art/icon.png` |
 | Gallery | `store/gallery/` |
 | License | MIT |
 | Source | https://github.com/M4TDOA/VillageWand |
@@ -20,7 +20,7 @@ Everything to paste or upload when publishing. Nothing here is published yet.
 | Modrinth tags | Decoration, World Generation, Utility |
 | CurseForge categories | Structures, Cosmetic, World Gen (class: Mods) |
 
-**AI disclosure:** Modrinth requires "Contains AI-generated content" to be turned on when a substantial part of the code was made with AI, which is the case here. CurseForge also has an AI disclosure rule. Check its current wording in the project form.
+**AI:** CurseForge's written rule covers showcase images made or changed with AI. The gallery pictures are real screenshots. The description says the mod was made with the help of Claude; leave that in. Modrinth requires the "Contains AI-generated content" disclosure, and does not list projects made almost entirely with AI in public search. Do not upload there as a public project without checking with their support first.
 
 ## Files
 
@@ -33,4 +33,4 @@ Everything to paste or upload when publishing. Nothing here is published yet.
 | `villagewand-fabric-1.20.1-1.0.0.jar` | Fabric | 1.20.1 | 17 | Fabric API (required) |
 | `villagewand-forge-1.20.1-1.0.0.jar` | Forge | 1.20.1 | 17 | |
 
-Version number: `1.0.0`. Release type: Beta is a sensible first choice. Changelog: `CHANGELOG.md`.
+Version number: `1.0.0`. Release type: Release. CurseForge only syncs a project to its app once it has one Release file. Changelog: `CHANGELOG.md`.

@@ -7,20 +7,15 @@
 
 ## Features
 
-- **Whole villages.** One click lays out a square, streets, houses, shops, farms, lamps and trees that follow the ground.
-- **18 styles.** Plains, Taiga, Desert, Savanna, Snowy, Medieval, Nordic, Japanese, Mediterranean, Gothic, Swamp, Jungle, Modern, Elven, Steampunk, Nether, Castle and Pale garden.
-- **35 kinds of builds.** 7 houses, 14 shops and 14 landmarks such as churches, windmills, watchtowers, wells and market stalls, each in 5 sizes.
-- **Millions of variations.** Footprint, roof, walls, windows, porch, chimney and furniture are generated from a seed, so builds are not picked from a list of templates.
-- **Details slider.** Five levels, from Simple to Lavish. Higher levels add pillars, framed windows, flower boxes, roof trim, weathered blocks, lanterns and fuller gardens.
-- **Your own colors.** Choose the walls, roof, frame, trim, door, windows, base and fabric from up to 34 materials each, or let them match the style.
-- **Grid building.** Snap pieces together like toy bricks. Touching pieces merge into one building: walls open up, roofs run into each other, and clicking the top adds a storey. Remove pieces the same way, and the ground goes back to how it was. Turn the grid off to place buildings freely.
-- **Building animation.** Watch blocks go up layer by layer, with the game's own sounds and particles. Four speeds, including off.
-- **Paths and rivers.** Click from point to point. Paths avoid buildings, climb hills and bridge water. Rivers carve their own bed and banks.
-- **Terrain brushes.** Raise, lower, smooth, flatten, hills, mountains, terraces, valleys, lakes, islands, ground painting and plant clearing.
-- **20 kinds of trees**, each one grown differently.
-- **Live preview.** The menu draws what the next click will build. In the world, an outline shows where it will stand.
+- **Whole villages in one click.** A square, streets, houses, shops, farms and trees that follow the ground.
+- **18 styles and 35 kinds of builds,** in 5 sizes and 5 levels of detail. Buildings are generated from a seed, with millions of variations.
+- **Your own colors.** Choose the walls, roof, frame, trim, door, windows, base and fabric, or let them match the style.
+- **Grid building.** Snap pieces together like toy bricks. They merge into one building, stack into floors and come apart again.
+- **Paths and rivers.** Draw them by hand or click from point to point, then adjust width and curves while you watch.
+- **Terrain brushes and 20 kinds of trees.** Raise hills, dig lakes, plant forests.
+- **See it first.** The menu shows a live preview, and an outline in the world shows where it will stand.
 - **Undo and redo** for the last 40 actions.
-- **Vanilla only.** Everything is made of Minecraft's own blocks, and the menu uses the game's own buttons, so resource packs apply to it. Worlds stay intact if you remove the mod.
+- **Vanilla blocks only.** Worlds stay intact if you remove the mod.
 
 | House | Village |
 | --- | --- |
@@ -43,26 +38,38 @@ The Fabric version needs [Fabric API](https://modrinth.com/mod/fabric-api). On a
 ## How to use it
 
 1. In Creative mode, take the **Village Wand** from the Tools tab, or type `/villagewand give`.
-2. **Sneak + right-click** opens the menu. Choose what to build and its style.
+2. **Sneak + right-click** opens the menu. Pick a tool on the left, then a style. Everything else is optional.
 3. Aim at the ground, up to 128 blocks away, and **right-click**.
 
 | Tab | Right-click |
 | --- | --- |
 | Village | Builds a village around the block |
 | House, Shop, Landmark | Places a building with its front door on the block |
-| Path, River | Sets the start, then connects to each next click |
+| Path, River | Hold to draw a line, or click from point to point |
 | Terrain | Applies the brush. Hold to keep going |
 | Trees | Plants one tree, or a group |
 
 ### Grid building
 
-In the House or Shop tab, select **Grid** and turn it on. Choose a piece size from 5 to 9 blocks.
+In the House or Shop tab, select **Grid** and turn it on. Choose a piece size from 5 to 9 blocks, and pick on the small map how many squares one click fills. In the world, the grid shows around you and the squares you are about to change are boxed: orange to add, red to remove, blue to change.
 
 - Click the ground to place the first piece. Click next to it, or its side, to join another.
-- Click the top of a building to stack a storey, up to 10.
-- Set **Right-click** to **Remove a piece** or **Change the look** to edit a building later. It keeps working after you restart the world.
+- Click the top of a building to stack a floor, up to 10.
+- Set **Click to** to **Remove a piece** or **Change the look** to edit a building later. It keeps working after you restart the world.
 
-`/villagewand undo` and `/villagewand redo` do the same as the buttons in the menu.
+### Paths and rivers
+
+Hold **right-click** and look along the way you want, or click one point after another. While the line is open you can keep changing it, and it is redrawn right away:
+
+- **Up and Down** change the width. **Left and Right** change the curves of a path, or the depth of a river.
+- Material, lamps, plants and the other settings in the menu apply to it too.
+- Click the end of the line again to finish it. **Ctrl+Z** takes back the last part.
+
+The arrow keys work for the other tools as well: size and details of buildings, radius and strength of brushes.
+
+### Undo
+
+With the wand in hand, press **Ctrl+Z** to undo and **Ctrl+Y** to redo. The menu buttons and `/villagewand undo` do the same.
 
 ## Limitations
 
@@ -89,6 +96,8 @@ With JDK 17, 21 and 25 and Gradle 9.9 or later:
 ```sh
 gradle -p builds/fabric-26.4.1 build
 ```
+
+To publish a version, set `VERSION`, describe it in `CHANGELOG.md`, then run the **release** workflow from the Actions tab.
 
 `./lab.sh sheet` draws sample buildings without starting the game. `ci/selftest.sh fabric-26.4.1` builds a village in a real server and client and checks every block.
 
