@@ -1,4 +1,3 @@
-
 acacia_door[facing=east,half=lower,hinge=left]
 acacia_door[facing=east,half=lower,hinge=right]
 acacia_door[facing=east,half=upper,hinge=left]
@@ -331,6 +330,8 @@ crimson_door[facing=east,half=lower,hinge=left]
 crimson_door[facing=east,half=lower,hinge=right]
 crimson_door[facing=east,half=upper,hinge=left]
 crimson_door[facing=east,half=upper,hinge=right]
+crimson_door[facing=north,half=lower,hinge=left]
+crimson_door[facing=north,half=upper,hinge=left]
 crimson_door[facing=south,half=lower,hinge=left]
 crimson_door[facing=south,half=lower,hinge=right]
 crimson_door[facing=south,half=upper,hinge=left]
