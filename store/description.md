@@ -10,6 +10,8 @@
 - **Millions of variations:** buildings are generated from a seed, not picked from templates
 - **Details slider:** from simple houses to lavish ones with pillars, framed windows, flower boxes and gardens
 - **Your own colors:** choose the walls, roof, frame, trim, door, windows, base and fabric, or let them match the style
+- **Grid building:** snap pieces together, join them into one building and stack storeys, or turn the grid off to build freely
+- **Building animation:** blocks go up layer by layer with vanilla sounds and particles
 - **Paths and rivers:** click from point to point; paths climb hills and bridge water
 - **Terrain brushes:** raise, lower, smooth, flatten, hills, mountains, terraces, valleys, lakes, islands and ground painting
 - **20 kinds of trees**, each grown differently

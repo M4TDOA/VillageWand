@@ -13,6 +13,8 @@
 - **Millions of variations.** Footprint, roof, walls, windows, porch, chimney and furniture are generated from a seed, so builds are not picked from a list of templates.
 - **Details slider.** Five levels, from Simple to Lavish. Higher levels add pillars, framed windows, flower boxes, roof trim, weathered blocks, lanterns and fuller gardens.
 - **Your own colors.** Choose the walls, roof, frame, trim, door, windows, base and fabric from up to 34 materials each, or let them match the style.
+- **Grid building.** Snap pieces together like toy bricks. Touching pieces merge into one building: walls open up, roofs run into each other, and clicking the top adds a storey. Turn the grid off to place buildings freely.
+- **Building animation.** Watch blocks go up layer by layer, with the game's own sounds and particles. Four speeds, including off.
 - **Paths and rivers.** Click from point to point. Paths avoid buildings, climb hills and bridge water. Rivers carve their own bed and banks.
 - **Terrain brushes.** Raise, lower, smooth, flatten, hills, mountains, terraces, valleys, lakes, islands, ground painting and plant clearing.
 - **20 kinds of trees**, each one grown differently.
@@ -23,8 +25,8 @@
 | House | Village |
 | --- | --- |
 | ![House options with a live preview](docs/img/menu-house.webp) | ![Village options](docs/img/menu-village.webp) |
-| **Colors** | **Terrain** |
-| ![Color choices for each part of a building](docs/img/menu-colors.webp) | ![Terrain brushes](docs/img/menu-terrain.webp) |
+| **Grid building** | **Colors** |
+| ![Pieces joined and stacked on the grid](docs/img/grid.webp) | ![Color choices for each part of a building](docs/img/menu-colors.webp) |
 | **Japanese** | **Plains** |
 | ![A Japanese village with cherry trees](docs/img/village-japanese.webp) | ![A plains village](docs/img/village-plains.webp) |
 
@@ -52,13 +54,21 @@ The Fabric version needs [Fabric API](https://modrinth.com/mod/fabric-api). On a
 | Terrain | Applies the brush. Hold to keep going |
 | Trees | Plants one tree, or a group |
 
+### Grid building
+
+In the House or Shop tab, select **Grid** and turn it on. Choose a piece size from 5 to 9 blocks.
+
+- Click the ground to place the first piece. Click next to it, or its side, to join another.
+- Click the top of a building to stack a storey, up to 10.
+- Set **Right-click** to **Remove a piece** or **Change the look** to edit a building later. It keeps working after you restart the world.
+
 `/villagewand undo` and `/villagewand redo` do the same as the buttons in the menu.
 
 ## Limitations
 
 - The wand works in Creative mode only.
 - Undo history is kept until you leave the world. Undo does not bring back items that were inside containers, and does not remove villagers.
-- Chests, barrels and other containers already in the world are never replaced. Terrain brushes skip columns with something built on them.
+- Chests, barrels and other containers already in the world are never replaced. The exception is a grid building's own furniture: changing the building generates it again, so empty its chests first. Terrain brushes skip columns with something built on them.
 - Large villages can pause the game for a moment while they are planned.
 - Older versions use the closest block when one does not exist yet. For example, pale oak becomes birch before 1.21.4.
 - The menu is in English.
