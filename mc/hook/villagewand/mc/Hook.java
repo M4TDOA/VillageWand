@@ -144,11 +144,12 @@ final class Hook {
                 else if (k == 9) { Compat.setScreen(null); Compat.command("villagewand cfg 1,5,0,0,0,2,4"); }
                 else if (k == 10) { mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND); }
                 else if (k == 11) { keys("ctrl z"); }
-                else if (k == 12) { log("KEYS undo presses seen " + Ghost.undos); land(mc); set(K.MODE, 4, K.P_WIDTH, 3); }
-                else if (k == 13) { keys("Up"); }
-                else if (k == 14) { log("KEYS path width 3 is now " + Settings.parse(Compat.getCfg(Wand.held(mc.player))).get(K.P_WIDTH)); set(K.MODE, 1, K.GRID, 1, K.G_SIZE, 7, K.G_WIDTH, 2); Wand.quiet = 0; }
-                else if (k == 15) { set(K.MODE, 1, K.STYLE, 5); Wand.quiet = 0; }
-                else if (k == 16) { log("held cfg " + Compat.getCfg(Wand.held(mc.player))); log("CLIENT DONE"); mc.stop(); }
+                else if (k == 12) { log("KEYS undo presses seen " + Ghost.undos); land(mc); }
+                else if (k == 13) { set(K.MODE, 4, K.P_WIDTH, 3); }
+                else if (k == 14) { keys("Up"); }
+                else if (k == 15) { log("KEYS path width 3 is now " + Settings.parse(Compat.getCfg(Wand.held(mc.player))).get(K.P_WIDTH)); set(K.MODE, 1, K.GRID, 1, K.G_SIZE, 7, K.G_WIDTH, 2); Wand.quiet = 0; }
+                else if (k == 16) { set(K.MODE, 1, K.STYLE, 5); Wand.quiet = 0; }
+                else if (k == 17) { log("held cfg " + Compat.getCfg(Wand.held(mc.player))); log("CLIENT DONE"); mc.stop(); }
             }
             if (k <= 1) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); }
             if (r == 140) { shot(mc, k); log("SHOT " + k); }

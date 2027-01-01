@@ -77,7 +77,10 @@ public final class Ghost {
         int cx = Math.floorDiv(at.getX() + (add ? side.getStepX() : 0), n), cz = Math.floorDiv(at.getZ() + (add ? side.getStepZ() : 0), n); Dir look = Wand.dir(p);
         List<int[]> cells = add ? villagewand.core.Grid.piece(s, cx, cz, look) : java.util.Collections.singletonList(new int[]{cx, cz}); java.util.HashSet<Long> set = new java.util.HashSet<>(); int x0 = cx, x1 = cx, z0 = cz, z1 = cz;
         for (int[] c : cells) { set.add(Plan.key(c[0], 0, c[1])); x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); z0 = Math.min(z0, c[1]); z1 = Math.max(z1, c[1]); }
-        if (time % 10 == 0) for (int gx = (x0 - 1) * n; gx <= (x1 + 2) * n; gx++) for (int gz = (z0 - 1) * n; gz <= (z1 + 2) * n; gz++) if (Math.floorMod(gx, n) == 0 || Math.floorMod(gz, n) == 0) dot(l, LINE, gx, w.ground(gx, gz, at.getY()) + 1.1, gz); // follows the land
+        if (time % 10 == 0) for (int gx = (x0 - 1) * n; gx <= (x1 + 2) * n; gx++) for (int gz = (z0 - 1) * n; gz <= (z1 + 2) * n; gz++) { // follows the land
+            boolean alongZ = Math.floorMod(gx, n) == 0, alongX = Math.floorMod(gz, n) == 0; if (!alongX && !alongZ) continue; double h = w.ground(gx, gz, at.getY()) + 1.15; Compat.dot(l, LINE, 1.5f, gx, h, gz);
+            if (alongX) Compat.dot(l, LINE, 1.5f, gx + .5, h, gz); if (alongZ) Compat.dot(l, LINE, 1.5f, gx, h, gz + .5);
+        }
         double y = at.getY() + 1.1; boolean top = add && side == net.minecraft.core.Direction.UP && !w.natural(at.getX(), at.getY(), at.getZ());
         for (int[] c : cells) for (Dir d : Dir.ALL) if (!set.contains(Plan.key(c[0] + d.dx, 0, c[1] + d.dz))) { // only the outside edges
             double ax = c[0] * n + (d.dx > 0 ? n : 0), az = c[1] * n + (d.dz > 0 ? n : 0); boolean alongX = d.dx == 0;
@@ -88,6 +91,6 @@ public final class Ghost {
     }
     private static String said = "";
     private static final int LINE = 0xF2F2F2, PICK = 0xFF8A2A, REMOVE = 0xFF3B30, CHANGE = 0x3FA2FF;
-    private static void dot(Level l, int rgb, double x, double y, double z) { Compat.dot(l, rgb, .7f, x, y, z); }
-    private static void big(Level l, int rgb, double x, double y, double z) { Compat.dot(l, rgb, 1.1f, x, y, z); }
+    private static void dot(Level l, int rgb, double x, double y, double z) { Compat.dot(l, rgb, 1.3f, x, y, z); }
+    private static void big(Level l, int rgb, double x, double y, double z) { Compat.dot(l, rgb, 1.7f, x, y, z); }
 }

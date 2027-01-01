@@ -10,7 +10,7 @@ SVG = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 </svg>
 '''
 open('art/icon.svg', 'w').write(SVG)
-for size, path in ((512, 'art/icon.png'), (256, 'art/icon-256.png'), (128, 'res/common/villagewand_icon.png')):
+for size, path in ((512, 'art/icon.png'), (128, 'res/common/villagewand_icon.png')):
     cairosvg.svg2png(SVG.encode(), write_to=path, output_width=size, output_height=size)
 # 16x16 item texture: a wand topped with an orange star
 P = {'.': None, 'k': '#2b1a0c', 'b': '#4d3319', 'B': '#80592f', 'c': '#f2efe4', 'C': '#cfc8b4', 'o': '#e4572e', 'O': '#ff8a5c', 'd': '#a83a1c'}
