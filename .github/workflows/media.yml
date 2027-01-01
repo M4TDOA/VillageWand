@@ -1,6 +1,6 @@
 name: media
-on: { push: { branches: [media] }, workflow_dispatch: {} }
-permissions: { contents: write }
+on: workflow_dispatch
+permissions: { contents: read }
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,6 +17,5 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb ffmpeg imagemagick libgl1-mesa-dri libegl1 libegl-mesa0 libglx-mesa0 libglfw3 mesa-vulkan-drivers > /dev/null
       - run: bash ci/media.sh ${{ matrix.target }}
       - if: always()
-        run: |
-          cd ci-out && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm ${{ matrix.target }}
-          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} x:ci-${{ matrix.target }}
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.target }}", path: ci-out }
