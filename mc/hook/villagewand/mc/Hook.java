@@ -126,6 +126,9 @@ final class Hook {
                     if (ok) { m.invoke(null, a); if (java.util.Arrays.asList(m.getParameterTypes()).contains(String.class)) return; } }
                 if (k == 0) log("screenshot api " + all);
             } catch (Throwable t) { log("shot failed " + t + " " + t.getCause()); } }
+        static void set(Object... kv) { Settings s = new Settings(); for (int i = 0; i < kv.length; i += 2) s.set((K) kv[i], (Integer) kv[i + 1]); Compat.command("villagewand cfg " + s); }
+        /** Presses real keys through the X server. */
+        static void keys(String names) { try { new ProcessBuilder("sh", "-c", "xdotool windowfocus $(xdotool search --name Minecraft | tail -1); for k in " + names + "; do xdotool keydown $k; done; sleep 0.3; for k in " + names + "; do xdotool keyup $k; done").inheritIO().start(); } catch (Throwable t) { log("no xdotool " + t); } }
         static void tick() {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; if (++c < 160) return; int k = (c - 160) / 160, r = (c - 160) % 160;
             if (r == 0) {
@@ -133,7 +136,12 @@ final class Hook {
                 else if (k >= 1 && k <= 8) { Settings s = new Settings(); s.set(K.MODE, k - 1); s.set(K.STYLE, new int[]{7, 5, 0, 6, 5, 0, 0, 7}[k - 1]); s.set(K.T_OP, 5); s.set(K.T_POWER, 7); s.set(K.TREE_COUNT, 6); s.set(K.SEED, 4242 + k); s.set(K.DETAIL, 4); s.set(K.V_RADIUS, 34); if (k == 3) { s.set(K.C_WALL, 8); s.set(K.C_ROOF, 19); s.set(K.C_FRAME, 3); s.set(K.C_TRIM, 3); s.set(K.C_CLOTH, 9); } WandScreen w = new WandScreen(s.toString()); if (k == 3) w.page(true, false, false, null); if (k == 4) w.page(true, false, false, K.C_ROOF); if (k == 6) { s.set(K.MODE, 1); w = new WandScreen(s.toString()); w.page(false, false, true, null); } if (k == 5) { s.set(K.MODE, 1); s.set(K.GRID, 1); s.set(K.G_WIDTH, 2); w = new WandScreen(s.toString()); w.page(false, true, false, null); } if (k == 8) { s.set(K.MODE, 1); w = new WandScreen(s.toString()); w.page(false, false, false, K.STYLE); } Compat.setScreen(w); }
                 else if (k == 9) { Compat.setScreen(null); Compat.command("villagewand cfg 1,5,0,0,0,2,4"); }
                 else if (k == 10) { mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND); }
-                else if (k == 11) { net.minecraft.world.phys.BlockHitResult h = Wand.look(mc.player); log("at " + mc.player.position() + " hit " + (h == null ? "none" : h.getBlockPos())); log("held cfg " + Compat.getCfg(Wand.held(mc.player))); log("CLIENT DONE"); mc.stop(); }
+                else if (k == 11) { keys("ctrl z"); }
+                else if (k == 12) { log("KEYS undo presses seen " + Ghost.undos); op(mc, "tp @a 217 125 190 0 40"); set(K.MODE, 4, K.P_WIDTH, 3); }
+                else if (k == 13) { keys("Up"); }
+                else if (k == 14) { log("KEYS path width 3 is now " + Settings.parse(Compat.getCfg(Wand.held(mc.player))).get(K.P_WIDTH)); set(K.MODE, 1, K.GRID, 1, K.G_SIZE, 7, K.G_WIDTH, 2); Wand.quiet = 0; }
+                else if (k == 15) { set(K.MODE, 1, K.STYLE, 5); Wand.quiet = 0; }
+                else if (k == 16) { log("held cfg " + Compat.getCfg(Wand.held(mc.player))); log("CLIENT DONE"); mc.stop(); }
             }
             if (k <= 1) { mc.player.getAbilities().flying = true; mc.player.onUpdateAbilities(); }
             if (r == 140) { shot(mc, k); log("SHOT " + k); }

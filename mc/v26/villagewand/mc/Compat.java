@@ -56,7 +56,7 @@ public final class Compat {
     /** Arrow key that is down: 1 up, 2 down, 3 right, 4 left, otherwise 0. */
     public static int arrow() { return Client.down(com.mojang.blaze3d.platform.InputConstants.KEY_UP) ? 1 : Client.down(com.mojang.blaze3d.platform.InputConstants.KEY_DOWN) ? 2 : Client.down(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT) ? 3 : Client.down(com.mojang.blaze3d.platform.InputConstants.KEY_LEFT) ? 4 : 0; }
     private static final class Client {
-        static boolean down(int k) { return com.mojang.blaze3d.platform.InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), k); }
+        static boolean down(int k) { return com.mojang.blaze3d.platform.InputConstants.isKeyDown(k); }
         static int shortcut() {
             if (!Minecraft.getInstance().hasControlDown()) return 0; boolean z = down(com.mojang.blaze3d.platform.InputConstants.KEY_Z);
             return down(com.mojang.blaze3d.platform.InputConstants.KEY_Y) || z && Minecraft.getInstance().hasShiftDown() ? 2 : z ? 1 : 0;
