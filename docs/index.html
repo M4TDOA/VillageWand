@@ -1,59 +1,79 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="app" style="--bg:#5b3a1e;--fg:#fff;--hot:#fff;--onhot:#161412;--fit:8.9;--fitm:4.7">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Village Wand: build villages in Minecraft with one tool</title>
 <meta name="description" content="A Minecraft Java mod that generates villages, houses, shops, paths, rivers, terrain and trees in the game. For Fabric, NeoForge and Forge.">
-<meta property="og:title" content="Village Wand"><meta property="og:description" content="Build whole villages in Minecraft with one tool.">
+<link rel="canonical" href="https://m4tdoa.github.io/VillageWand/">
+<meta property="og:title" content="Village Wand">
+<meta property="og:description" content="Build whole villages in Minecraft with one tool.">
 <meta property="og:image" content="https://m4tdoa.github.io/VillageWand/img/social.png">
 <link rel="icon" href="img/icon.png">
+<!-- The look shared by all M4TDOA websites: https://github.com/M4TDOA/M4TDOA.github.io/blob/main/ui.css -->
+<link rel="preload" href="https://m4tdoa.github.io/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="https://m4tdoa.github.io/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://m4tdoa.github.io/ui.css">
 <style>
-@font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
-:root { --leaf: #5b3a1e; --deep: #2a1a0d; --pale: #f2efe4; --ink: #2a1a0d; --hot: #e4572e; }
-* { box-sizing: border-box; margin: 0; }
-body { font: 500 17px/1.6 Figtree, "Segoe UI", sans-serif; color: var(--ink); background: var(--pale); }
-.in { width: min(1120px, 100% - 40px); margin-inline: auto; }
-h1, h2 { font-weight: 800; letter-spacing: -.03em; line-height: 1.05; text-wrap: balance; }
-h1 { font-size: clamp(40px, 6.4vw, 76px); } h2 { font-size: clamp(30px, 4vw, 46px); }
-p { max-width: 60ch; } a { color: inherit; text-underline-offset: 4px; } img { display: block; max-width: 100%; height: auto; }
-:focus-visible { outline: 3px solid var(--hot); outline-offset: 3px; }
-.btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; border-radius: 14px; font-weight: 700; text-decoration: none; background: var(--hot); color: #2a1208; }
-.btn.line { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
-.shot { border-radius: 14px; box-shadow: 0 30px 70px -24px #2a1a0daa; }
-.hero { background: var(--leaf); color: #f2efe4; padding-bottom: clamp(120px, 20vw, 250px); }
-nav { display: flex; align-items: center; gap: 24px; min-height: 76px; font-weight: 600; } nav b { font-size: 20px; margin-right: auto; } nav a { text-decoration: none; padding: 10px 0; } nav a:hover { text-decoration: underline; }
-.lead { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px 50px; align-items: end; padding-top: clamp(20px, 4vw, 50px); }
-.lead p { font-size: 20px; margin: 20px 0 26px; } .lead .fine { font-size: 15px; margin: 14px 0 0; } .lead .mark { width: min(320px, 100%); justify-self: end; display: block; }
-.get { display: flex; flex-wrap: wrap; gap: 12px; }
-.over { margin-top: calc(-1 * clamp(90px, 16vw, 210px)); }
-section { padding: clamp(64px, 9vw, 116px) 0; }
-.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 30px 56px; align-items: center; } .two p { margin-top: 16px; }
-ol { padding-left: 1.3em; margin-top: 20px; display: grid; gap: 12px; max-width: 66ch; }
-footer { padding: 36px 0 60px; font-size: 15px; border-top: 1px solid #d6cdb8; } footer p { margin-top: 6px; max-width: 80ch; }
-@media (max-width: 760px) { .lead, .two { grid-template-columns: minmax(0, 1fr); } .lead .mark { justify-self: start; width: 150px; order: -1; } nav .hide { display: none; } }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 36px; } .grid .shot { box-shadow: 0 16px 40px -20px #2a1a0daa; } .grid figcaption { font-weight: 700; margin-top: 10px; }
-table { border-collapse: collapse; margin-top: 26px; width: 100%; max-width: 640px; } th, td { text-align: left; padding: 12px 14px 12px 0; border-bottom: 1px solid #d6cdb8; }
-code { font: 600 .92em ui-monospace, Consolas, monospace; }
-@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@media(min-width:861px){.hero h1 br{display:none}}
+.styles{gap:24px;margin-top:40px}
+h1{padding-bottom:.1em}@media(max-width:860px){.hero h1{line-height:1}}
 </style>
 </head>
 <body>
-<header class="hero"><div class="in">
-  <nav><b>Village Wand</b><a class="hide" href="#styles">Styles</a><a class="hide" href="#use">How to use it</a><a href="https://github.com/M4TDOA/VillageWand">GitHub</a></nav>
-  <div class="lead"><div><h1>Aim. Click. Village.</h1><p>A Minecraft Java mod that builds houses, shops, paths, rivers, terrain and trees for you, right in the game.</p>
-  <div class="get"><a class="btn" href="https://github.com/M4TDOA/VillageWand/releases/latest">Download</a><a class="btn line" href="https://github.com/M4TDOA/VillageWand">Source code</a></div><p class="fine">Minecraft 26.4.1, 1.21.1 and 1.20.1. Fabric, NeoForge and Forge.</p></div>
-  <img class="mark" src="img/icon.png" width="512" height="512" alt=""></div>
+<header class="hero"><div class="wrap">
+  <div class="top"><a class="back" href="https://m4tdoa.github.io/">Back to M4TDOA</a><img class="icon" src="img/icon.png" width="56" height="56" alt=""></div>
+  <h1>Village <br>Wand</h1>
+  <nav class="nav" aria-label="On this page"><a href="#features">Features</a><a href="#styles">Styles</a><a href="#use">Setup</a><a href="#versions">Versions</a></nav>
+  <div class="split">
+    <div>
+      <h2>Aim. Click. Village.</h2>
+      <p class="about">A Minecraft Java mod that builds houses, shops, paths, rivers, terrain and trees for you, right in the game.</p>
+      <div class="act"><a class="main" href="https://github.com/M4TDOA/VillageWand/releases/latest">Download</a><a href="https://github.com/M4TDOA/VillageWand">Source code</a></div>
+      <dl class="facts"><div><dt>Minecraft</dt><dd>26.4.1, 1.21.1, 1.20.1</dd></div><div><dt>Loaders</dt><dd>Fabric, NeoForge, Forge</dd></div></dl>
+    </div>
+    <img class="shot" src="img/village-medieval.webp" width="1280" height="720" alt="A walled medieval village with a square, streets and timber-framed houses.">
+  </div>
 </div></header>
 <main>
-<div class="in over"><img class="shot" src="img/village-medieval.webp" width="1280" height="720" alt="A walled medieval village with a square, streets and timber-framed houses."></div>
-<section><div class="in two"><div><h2>See it before you build it</h2><p>The menu draws your next building as you change its style, size, roof and level of detail. Roll a new look until you like it.</p></div><img class="shot" src="img/menu-house.webp" width="1280" height="720" loading="lazy" alt="The House tab with a preview and options for style, type, size and roof."></div></section>
-<section style="padding-top:0"><div class="in two"><div><h2>Snap, join, stack</h2><p>Place pieces on a grid and they become one building. Walls open up, roofs meet, and a click on top adds a floor. Turn the grid off to build anywhere.</p></div><img class="shot" src="img/grid.webp" width="1280" height="720" loading="lazy" alt="A house made of several grid pieces with different heights."></div></section>
-<section style="padding-top:0"><div class="in two"><div><h2>Your colors</h2><p>Pick the walls, roof, frame, windows, door and fabric yourself. The house keeps its shape while you try combinations.</p></div><img class="shot" src="img/menu-colors.webp" width="1280" height="720" loading="lazy" alt="The Colors page with a button for each part of a shop, next to its preview."></div></section>
-<section style="padding-top:0"><div class="in two"><div><h2>Shape the land first</h2><p>Raise mountains, smooth hills, carve a river or dig a lake. Paths find their own way over hills and across water.</p></div><img class="shot" src="img/menu-terrain.webp" width="1280" height="720" loading="lazy" alt="The Terrain tab with a mountain in the preview."></div></section>
-<section id="styles" style="padding-top:0"><div class="in"><h2>18 styles, millions of buildings</h2><p style="margin-top:16px">Each building is generated from a seed: its shape, roof, walls, windows, porch and furniture. All of it with vanilla blocks.</p><div class="grid"><figure><img class="shot" src="img/village-japanese.webp" width="1280" height="720" loading="lazy" alt="A Japanese village"><figcaption>Japanese</figcaption></figure><figure><img class="shot" src="img/village-nordic.webp" width="1280" height="720" loading="lazy" alt="A Nordic village"><figcaption>Nordic</figcaption></figure><figure><img class="shot" src="img/village-mediterranean.webp" width="1280" height="720" loading="lazy" alt="A Mediterranean village"><figcaption>Mediterranean</figcaption></figure><figure><img class="shot" src="img/village-plains.webp" width="1280" height="720" loading="lazy" alt="A plains village"><figcaption>Plains</figcaption></figure></div></div></section>
-<section id="use" style="padding-top:0"><div class="in"><h2>How to use it</h2><ol><li>In Creative mode, take the Village Wand from the Tools tab, or type <code>/villagewand give</code>.</li><li>Sneak and right-click to open the menu, then choose what to build.</li><li>Aim at the ground and right-click. Press Ctrl+Z to undo.</li></ol>
-<table><tr><th>Minecraft</th><th>Loaders</th></tr><tr><td>26.4.1</td><td>Fabric, NeoForge</td></tr><tr><td>1.21.1</td><td>Fabric, NeoForge</td></tr><tr><td>1.20.1</td><td>Fabric, Forge</td></tr></table></div></section>
+<section class="paper sec" id="features"><div class="wrap">
+  <div class="split feat"><div><h2>See it before you build it</h2><p class="about">The menu draws your next building as you change its style, size, roof and level of detail. Roll a new look until you like it.</p></div>
+    <img class="shot" src="img/menu-house.webp" width="1280" height="720" loading="lazy" alt="The House tab with a preview and options for style, type, size and roof."></div>
+  <div class="split feat"><div><h2>Snap, join, stack</h2><p class="about">Place pieces on a grid and they become one building. Walls open up, roofs meet, and a click on top adds a floor. Turn the grid off to build anywhere.</p></div>
+    <img class="shot" src="img/grid.webp" width="1280" height="720" loading="lazy" alt="A house made of several grid pieces with different heights."></div>
+  <div class="split feat"><div><h2>Your colors</h2><p class="about">Pick the walls, roof, frame, windows, door and fabric yourself. The house keeps its shape while you try combinations.</p></div>
+    <img class="shot" src="img/menu-colors.webp" width="1280" height="720" loading="lazy" alt="The Colors page with a button for each part of a shop, next to its preview."></div>
+  <div class="split feat"><div><h2>Shape the land first</h2><p class="about">Raise mountains, smooth hills, carve a river or dig a lake. Paths find their own way over hills and across water.</p></div>
+    <img class="shot" src="img/menu-terrain.webp" width="1280" height="720" loading="lazy" alt="The Terrain tab with a mountain in the preview."></div>
+</div></section>
+
+<section class="brand sec" id="styles"><div class="wrap">
+  <h2>18 styles, millions of buildings</h2><p class="about" style="max-width:40em">Each building is generated from a seed: its shape, roof, walls, windows, porch and furniture. All of it with vanilla blocks.</p>
+  <div class="split pair styles"><figure><img class="shot" src="img/village-japanese.webp" width="1280" height="720" loading="lazy" alt="A Japanese village"><figcaption>Japanese</figcaption></figure><figure><img class="shot" src="img/village-nordic.webp" width="1280" height="720" loading="lazy" alt="A Nordic village"><figcaption>Nordic</figcaption></figure><figure><img class="shot" src="img/village-mediterranean.webp" width="1280" height="720" loading="lazy" alt="A Mediterranean village"><figcaption>Mediterranean</figcaption></figure><figure><img class="shot" src="img/village-plains.webp" width="1280" height="720" loading="lazy" alt="A plains village"><figcaption>Plains</figcaption></figure></div>
+</div></section>
+
+<section class="sun sec" id="use"><div class="wrap">
+  <h2>How to use it</h2>
+  <ol class="steps"><li><h3>Take the wand</h3><p>In Creative mode, take the Village Wand from the Tools tab, or type <code>/villagewand give</code>.</p></li><li><h3>Open the menu</h3><p>Sneak and right-click to open the menu, then choose what to build.</p></li><li><h3>Build</h3><p>Aim at the ground and right-click. Press Ctrl+Z to undo.</p></li></ol>
+</div></section>
+
+<section class="paper sec" id="versions"><div class="wrap">
+  <div class="split"><h2>Versions</h2><ul class="rows"><li class="line"><b>Minecraft 26.4.1</b><span>Fabric, NeoForge</span></li><li class="line"><b>Minecraft 1.21.1</b><span>Fabric, NeoForge</span></li><li class="line"><b>Minecraft 1.20.1</b><span>Fabric, Forge</span></li></ul></div>
+</div></section>
+
 </main>
-<footer><div class="in"><p>Developed by <a href="https://m4tdoa.github.io/">M4TDOA</a> with Claude, an AI assistant by Anthropic. <a href="https://github.com/M4TDOA/VillageWand/blob/main/LICENSE">MIT license</a>.</p><p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p></div></footer>
+
+<footer class="end sec" id="more"><div class="wrap">
+  <div class="split">
+    <h2>More from M4TDOA</h2>
+    <ul class="rows">
+      <li><a href="https://m4tdoa.github.io/"><b>M4TDOA</b><span>My portfolio, with all my other projects</span></a></li>
+      <li><a href="https://github.com/M4TDOA/VillageWand"><b>Source code</b><span>Everything is on GitHub</span></a></li>
+      <li><a href="https://github.com/M4TDOA/VillageWand/issues"><b>Report a problem</b><span>Tell me what does not work</span></a></li>
+    </ul>
+  </div>
+  <p class="small">Developed by M4TDOA with Claude, an AI assistant by Anthropic. <a href="https://github.com/M4TDOA/VillageWand/blob/main/LICENSE">MIT license</a>.</p>
+  <p class="small">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+</div></footer>
 </body>
 </html>
