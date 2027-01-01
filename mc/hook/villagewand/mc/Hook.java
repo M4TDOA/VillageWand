@@ -126,6 +126,13 @@ final class Hook {
                     if (ok) { m.invoke(null, a); if (java.util.Arrays.asList(m.getParameterTypes()).contains(String.class)) return; } }
                 if (k == 0) log("screenshot api " + all);
             } catch (Throwable t) { log("shot failed " + t + " " + t.getCause()); } }
+        /** Moves the player to open, nearly flat land. */
+        static void land(net.minecraft.client.Minecraft mc) {
+            MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> { WorldAdapter w = new WorldAdapter(s.overworld());
+                for (int r = 1; r < 14; r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) != r) continue; int x = i * 40, z = j * 40, lo = 999, hi = -999; boolean ok = true; Plan p = new Plan(w);
+                    for (int a = -12; a <= 12 && ok; a += 6) for (int b = -12; b <= 12; b += 6) { int g = p.ground(x + a, z + b, 120); lo = Math.min(lo, g); hi = Math.max(hi, g); if (p.water(x + a, z + b, g) || !p.natural(x + a, g, z + b) || w.id(x + a, g + 6, z + b).contains("leaves")) ok = false; }
+                    if (ok && hi - lo <= 4 && lo > 62) { log("land at " + x + " " + lo + " " + z); op(mc, "tp @a " + x + " " + (hi + 11) + " " + (z - 15) + " 0 38"); return; } } log("no land found"); });
+        }
         static void set(Object... kv) { Settings s = new Settings(); for (int i = 0; i < kv.length; i += 2) s.set((K) kv[i], (Integer) kv[i + 1]); Compat.command("villagewand cfg " + s); }
         /** Presses real keys through the X server. */
         static void keys(String names) { try { new ProcessBuilder("sh", "-c", "xdotool windowfocus $(xdotool search --name Minecraft | tail -1); for k in " + names + "; do xdotool keydown $k; done; sleep 0.3; for k in " + names + "; do xdotool keyup $k; done").inheritIO().start(); } catch (Throwable t) { log("no xdotool " + t); } }
@@ -137,7 +144,7 @@ final class Hook {
                 else if (k == 9) { Compat.setScreen(null); Compat.command("villagewand cfg 1,5,0,0,0,2,4"); }
                 else if (k == 10) { mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND); }
                 else if (k == 11) { keys("ctrl z"); }
-                else if (k == 12) { log("KEYS undo presses seen " + Ghost.undos); op(mc, "tp @a 217 125 190 0 40"); set(K.MODE, 4, K.P_WIDTH, 3); }
+                else if (k == 12) { log("KEYS undo presses seen " + Ghost.undos); land(mc); set(K.MODE, 4, K.P_WIDTH, 3); }
                 else if (k == 13) { keys("Up"); }
                 else if (k == 14) { log("KEYS path width 3 is now " + Settings.parse(Compat.getCfg(Wand.held(mc.player))).get(K.P_WIDTH)); set(K.MODE, 1, K.GRID, 1, K.G_SIZE, 7, K.G_WIDTH, 2); Wand.quiet = 0; }
                 else if (k == 15) { set(K.MODE, 1, K.STYLE, 5); Wand.quiet = 0; }
